@@ -1,0 +1,128 @@
+@startuml diagramme_classes_resume
+' Diagramme de classes (version résumée pour le diaporama) - TP5 La hotte du Père Noël
+' Mêmes classes et mêmes relations que diagramme_classes.puml, avec seulement
+' les principaux attributs et méthodes, pour rester lisible sur une diapositive.
+' Générer l'image avec  java -jar plantuml.jar diagramme_classes_resume.puml
+skinparam dpi 150
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam classFontStyle bold
+skinparam classBackgroundColor #FFF6E0
+skinparam classBorderColor #A0522D
+skinparam ArrowColor #444444
+skinparam linetype ortho
+hide empty members
+left to right direction
+
+class MainWindow <<QMainWindow>> {
+  - m_moteur : MoteurDeJeu
+  - m_rendu : Rendu
+  - m_son : Son
+  - m_timerAnimation : QTimer
+  # keyPressEvent(event : QKeyEvent*) : void
+  - rafraichir() : void <<slot>>
+  - animer() : void <<slot>>
+}
+
+class MoteurDeJeu <<QObject>> {
+  - m_niveau : Niveau
+  - m_timerCadeaux : QTimer
+  - m_timerLutins : QTimer
+  - m_etat : EtatPartie
+  - m_numeroNiveau : int
+  + nouvellePartie() : void
+  + niveauSuivant() : void
+  + basculerPause() : void
+  + deplacerJoueur(d : Direction) : void
+  .. signal ..
+  + etatModifie()
+}
+
+class Niveau {
+  - m_grille : TypeCase[10][15]
+  - m_joueur : Joueur
+  - m_cadeaux : QVector<Cadeau>
+  - m_lutins : QVector<Lutin>
+  - m_yetis : QVector<Yeti>
+  - m_nbDeposes : int
+  + deplacerJoueur(d : Direction) : bool
+  + deplacerCadeaux() : void
+  + deplacerLutins() : void
+  + verifierInteractions() : void
+  + genererAleatoire(numeroNiveau : int) : void
+  + estGagne() : bool
+  + estPerdu() : bool
+}
+
+class Joueur {
+  - m_position : QPoint
+  - m_vies : int
+  - m_hotte : int
+  - m_nbPas : int
+  + deplacer(p : QPoint) : void
+  + ajouterCadeau() : bool
+  + viderHotte() : int
+  + perdreVie() : void
+}
+
+class Cadeau {
+  - m_position : QPoint
+  - m_ramasse : bool
+  + estDisponible() : bool
+  + ramasser() : void
+}
+
+class Lutin {
+  - m_position : QPoint
+  - m_horizontal : bool
+  - m_borneMin : int
+  - m_borneMax : int
+  - m_sens : int
+  + avancer() : void
+}
+
+class Yeti {
+  - m_position : QPoint
+  + casesVers(cible : QPoint) : QVector<QPoint>
+}
+
+class Rendu {
+  - m_pereNoel, m_lutin, m_sapin : Sprite
+  - m_fond : QImage
+  - m_affJoueur : QPointF
+  - m_image : int
+  + rendre(niveau : const Niveau&, etat : EtatPartie, numeroNiveau : int) : QImage
+}
+
+class Son <<QObject>> {
+  - m_muet : bool
+  + demarrer() : void
+  + jouer(effet : Effet) : void
+  + setMuet(muet : bool) : void
+}
+
+enum TypeCase {
+  VIDE
+  SAPIN
+  TRAINEAU
+}
+
+enum EtatPartie {
+  EN_COURS
+  EN_PAUSE
+  GAGNEE
+  PERDUE
+}
+
+MainWindow *-- "1" MoteurDeJeu : -m_moteur
+MainWindow *-- "1" Rendu : -m_rendu
+MainWindow *-- "1" Son : -m_son
+Rendu ..> Niveau : <<lit>>
+MoteurDeJeu *-- "1" Niveau : -m_niveau
+Niveau *-- "1" Joueur : -m_joueur
+Niveau *-- "9" Cadeau : -m_cadeaux
+Niveau *-- "2..4" Lutin : -m_lutins
+Niveau *-- "0..2" Yeti : -m_yetis
+Niveau ..> TypeCase : grille
+MoteurDeJeu ..> EtatPartie
+@enduml

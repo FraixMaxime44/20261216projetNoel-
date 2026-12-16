@@ -44,7 +44,7 @@ pause et recommencer.
 ## Contenu
 
 - `TPNoël/` : le projet Qt (`tests/` : tests QtTest des règles).
-- `docs/` : diaporama, fiche de révision de la classe `Rendu` (`fiche_Rendu.md`), diagramme de classes (`.puml` + image ; la classe `Yeti`, ajoutée ensuite
-  pour le mode infini, n'y figure pas), captures, croquis initial,
+- `docs/` : diaporama, fiche de révision de la classe `Rendu` (`fiche_Rendu.md`), diagramme de classes (`.puml` + image : version complète,
+  et version résumée `diagramme_classes_resume` utilisée dans le diaporama), captures, croquis initial,
   résultats des essais (`tests.md`), notes sur l'aide de l'IA (`aide_IA.md`).
 - Police « Press Start 2P » (licence OFL, voir `TPNoël/fonts/OFL.txt`).

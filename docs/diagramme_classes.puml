@@ -15,15 +15,19 @@ class MainWindow <<QMainWindow>> {
   - m_ui : Ui::MainWindow*
   - m_moteur : MoteurDeJeu
   - m_rendu : Rendu
+  - m_son : Son
+  - m_labelTableau : QLabel*
   - m_timerAnimation : QTimer
   + demarrer() : void
   # keyPressEvent(event : QKeyEvent*) : void
   - rafraichir() : void <<slot>>
   - animer() : void <<slot>>
+  - jouerSons() : void
   - on_pushButtonPause_clicked() : void
   - on_pushButtonRecommencer_clicked() : void
   - on_comboBoxDifficulte_currentIndexChanged(index : int) : void
   - on_checkBoxSapins_toggled(actif : bool) : void
+  - on_checkBoxYeti_toggled(actif : bool) : void
 }
 
 class MoteurDeJeu <<QObject>> {
@@ -32,16 +36,22 @@ class MoteurDeJeu <<QObject>> {
   - m_timerLutins : QTimer
   - m_etat : EtatPartie
   - m_difficulte : Difficulte
+  - m_numeroNiveau : int
   + nouvellePartie() : void
+  + niveauSuivant() : void
   + basculerPause() : void
   + deplacerJoueur(d : Direction) : void
   + setDifficulte(d : Difficulte) : void
   + setSapinsActifs(actifs : bool) : void
+  + setYetiNiveau1(actif : bool) : void
   + etat() : EtatPartie
   + periodeLutins() : int
+  + numeroNiveau() : int
   + niveau() : const Niveau&
   - tickCadeaux() : void <<slot>>
   - tickLutins() : void <<slot>>
+  - lancerTimers() : void
+  - arreterTimers() : void
   - verifierFinDePartie() : void
   .. signal ..
   + etatModifie()
@@ -53,10 +63,16 @@ class Niveau {
   - m_joueur : Joueur
   - m_cadeaux : QVector<Cadeau>
   - m_lutins : QVector<Lutin>
+  - m_yetis : QVector<Yeti>
+  - m_sapins : QVector<QPoint>
   - m_nbDeposes : int
   - m_sapinsActifs : bool
+  - m_yetiNiveau1 : bool
+  - m_version : int
   - m_generateur : std::mt19937
   + reset() : void
+  + chargerNiveauInitial() : void
+  + genererAleatoire(numeroNiveau : int) : void
   + estAccessible(p : QPoint) : bool
   + deplacerJoueur(d : Direction) : bool
   + deplacerCadeaux() : void
@@ -66,7 +82,12 @@ class Niveau {
   + estPerdu() : bool
   + cadeaux() : const QVector<Cadeau>&
   + lutins() : const QVector<Lutin>&
+  + yetis() : const QVector<Yeti>&
   + setSapinsActifs(actifs : bool) : void
+  + setYetiNiveau1(actif : bool) : void
+  - construireGrille() : void
+  - toutEstAccessible() : bool
+  - deplacerYetis() : void
   - verifierContactLutins() : void
   - verifierRamassage() : void
   - verifierTraineau() : void
@@ -118,16 +139,49 @@ class Utilitaire <<static>> {
 
 class Rendu {
   - m_pereNoel, m_lutin, m_sapin, m_traineau : Sprite
+  - m_spritesCadeaux : QVector<Sprite>
+  - m_fond : QImage
   - m_affJoueur : QPointF
+  - m_affLutins : QVector<QPointF>
   - m_particules : QVector<Particule>
   - m_flocons : QVector<Flocon>
   - m_image : int
-  + rendre(niveau : const Niveau&, etat : EtatPartie) : QImage
-  - detecterEvenements(...) : void
-  - animer(...) : void
-  - eclairage(lumieres) : QImage
-  - {static} flouter(image : QImage&, rayon : int) : void
+  + rendre(niveau : const Niveau&, etat : EtatPartie, numeroNiveau : int) : QImage
+  + rendreTableau(niveau : const Niveau&, numeroNiveau : int) : QImage
+  + vueSuivante() : void
+  + setDoublePas(doublePas : bool) : void
+  - detecterEvenements(niveau, etat) : void
+  - animer(niveau, etat) : void
+  - dessinerScene(...) : void
+  - eclairage(lumieres, masque) : QImage
   - {static} construireSprite(lignes) : Sprite
+  - {static} flouter(image : QImage&, rayon : int) : void
+}
+
+class Son <<QObject>> {
+  - m_sortie : QAudioOutput*
+  - m_fil : QThread*
+  - m_pistes : std::vector<int>[4]
+  - m_voixMusique : Voix[4]
+  - m_muet : bool
+  + demarrer() : void
+  + jouer(effet : Effet) : void
+  + setEnPause(pause : bool) : void
+  + setMuet(muet : bool) : void
+  + setIntensite(niveau : int) : void
+  + relancerMusique() : void
+  + generer(tampon : qint16*, nbTrames : int) : void
+  - composerMusique() : void
+  - avancerSequenceur() : void
+}
+
+class Yeti {
+  - m_depart : QPoint
+  - m_position : QPoint
+  + reset() : void
+  + position() : QPoint
+  + setPosition(p : QPoint) : void
+  + casesVers(cible : QPoint) : QVector<QPoint>
 }
 
 enum TypeCase {
@@ -152,14 +206,29 @@ enum Difficulte {
   NORMALE
   DIFFICILE
 }
+enum "Son::Effet" as Effet {
+  PAS
+  RAMASSAGE
+  HOTTE_PLEINE
+  DEPOT
+  CONTACT
+  VICTOIRE
+  DEFAITE
+  PAUSE
+  REPRISE
+  NIVEAU_SUIVANT
+}
 
 MainWindow *-- "1" MoteurDeJeu : -m_moteur
 MainWindow *-- "1" Rendu : -m_rendu
+MainWindow *-- "1" Son : -m_son
+Son ..> Effet
 Rendu ..> Niveau : <<lit>>
 MoteurDeJeu *-- "1" Niveau : -m_niveau
 Niveau *-- "1" Joueur : -m_joueur\n(Père Noël)
 Niveau *-- "9" Cadeau : -m_cadeaux
-Niveau *-- "2" Lutin : -m_lutins
+Niveau *-- "2..4" Lutin : -m_lutins
+Niveau *-- "0..2" Yeti : -m_yetis
 Niveau ..> TypeCase : grille
 MoteurDeJeu ..> EtatPartie
 MoteurDeJeu ..> Difficulte
