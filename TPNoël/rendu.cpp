@@ -644,6 +644,8 @@ void Rendu::detecterEvenements( const Niveau & niveau, EtatPartie etat )
         if ( m_numeroNiveau > 1 )
             ajouterTexte( QPointF( L / 2.0, H / 2.0 ), QString( "NIVEAU %1" ).arg( m_numeroNiveau ),
                           QColor( 255, 215, 80 ), 70 );
+        else
+            ajouterTexte( QPointF( L / 2.0, H / 2.0 + 8 ), "RAMENE LES 9 CADEAUX !", QColor( 255, 215, 80 ), 75 );
         m_tremblement = 0;
         m_flash = 0;
         m_joueurVersGauche = false;

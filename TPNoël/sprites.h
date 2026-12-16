@@ -59,9 +59,9 @@ namespace Sprites
     static const char * const YETI[16] = {
         "....KKKKKKKK....",
         "...KWWWWWWWWK...",
-        "..KWWWWWWWWWWK..",
-        "..KWIIWWWWIIWK..",
-        "..KWIIWWWWIIWK..",
+        "..KWKKKWWKKKWK..",
+        "..KWKIIWWIIKWK..",
+        "..KWKIIWWIIKWK..",
         ".KWWWWWKKWWWWWK.",
         "KWWWWKWWWWKWWWWK",
         "KWwWWKKKKKKWWwWK",
