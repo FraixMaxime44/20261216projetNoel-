@@ -1,0 +1,168 @@
+@startuml diagramme_classes
+' Diagramme de classes - TP5 La hotte du Père Noël
+' Source : générer l'image avec  java -jar plantuml.jar diagramme_classes.puml
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam classFontStyle bold
+skinparam classBackgroundColor #FFF6E0
+skinparam classBorderColor #A0522D
+skinparam ArrowColor #444444
+skinparam linetype ortho
+hide empty members
+left to right direction
+
+class MainWindow <<QMainWindow>> {
+  - m_ui : Ui::MainWindow*
+  - m_moteur : MoteurDeJeu
+  - m_rendu : Rendu
+  - m_timerAnimation : QTimer
+  + demarrer() : void
+  # keyPressEvent(event : QKeyEvent*) : void
+  - rafraichir() : void <<slot>>
+  - animer() : void <<slot>>
+  - on_pushButtonPause_clicked() : void
+  - on_pushButtonRecommencer_clicked() : void
+  - on_comboBoxDifficulte_currentIndexChanged(index : int) : void
+  - on_checkBoxSapins_toggled(actif : bool) : void
+}
+
+class MoteurDeJeu <<QObject>> {
+  - m_niveau : Niveau
+  - m_timerCadeaux : QTimer
+  - m_timerLutins : QTimer
+  - m_etat : EtatPartie
+  - m_difficulte : Difficulte
+  + nouvellePartie() : void
+  + basculerPause() : void
+  + deplacerJoueur(d : Direction) : void
+  + setDifficulte(d : Difficulte) : void
+  + setSapinsActifs(actifs : bool) : void
+  + etat() : EtatPartie
+  + periodeLutins() : int
+  + niveau() : const Niveau&
+  - tickCadeaux() : void <<slot>>
+  - tickLutins() : void <<slot>>
+  - verifierFinDePartie() : void
+  .. signal ..
+  + etatModifie()
+}
+
+class Niveau {
+  - m_grille : TypeCase[10][15]
+  - m_traineau : QPoint
+  - m_joueur : Joueur
+  - m_cadeaux : QVector<Cadeau>
+  - m_lutins : QVector<Lutin>
+  - m_nbDeposes : int
+  - m_sapinsActifs : bool
+  - m_generateur : std::mt19937
+  + reset() : void
+  + estAccessible(p : QPoint) : bool
+  + deplacerJoueur(d : Direction) : bool
+  + deplacerCadeaux() : void
+  + deplacerLutins() : void
+  + verifierInteractions() : void
+  + estGagne() : bool
+  + estPerdu() : bool
+  + cadeaux() : const QVector<Cadeau>&
+  + lutins() : const QVector<Lutin>&
+  + setSapinsActifs(actifs : bool) : void
+  - verifierContactLutins() : void
+  - verifierRamassage() : void
+  - verifierTraineau() : void
+  - deposerHotte() : void
+}
+
+class Joueur {
+  - m_position : QPoint
+  - m_vies : int
+  - m_hotte : int
+  - m_nbPas : int
+  + reset(depart : QPoint) : void
+  + deplacer(p : QPoint) : void
+  + teleporter(p : QPoint) : void
+  + ajouterCadeau() : bool
+  + viderHotte() : int
+  + hottePleine() : bool
+  + perdreVie() : void
+}
+
+class Cadeau {
+  - m_positionDepart : QPoint
+  - m_position : QPoint
+  - m_couleur : QColor
+  - m_ramasse : bool
+  + reset() : void
+  + setPosition(p : QPoint) : void
+  + estDisponible() : bool
+  + ramasser() : void
+  + couleur() : QColor
+}
+
+class Lutin {
+  - m_depart : QPoint
+  - m_position : QPoint
+  - m_horizontal : bool
+  - m_borneMin : int
+  - m_borneMax : int
+  - m_sens : int
+  + reset() : void
+  + avancer() : void
+  + sens() : int
+}
+
+class Utilitaire <<static>> {
+  + {static} relativeFileName(f : QString) : QString
+  + {static} caseVoisine(p : QPoint, d : Direction) : QPoint
+}
+
+class Rendu {
+  - m_pereNoel, m_lutin, m_sapin, m_traineau : Sprite
+  - m_affJoueur : QPointF
+  - m_particules : QVector<Particule>
+  - m_flocons : QVector<Flocon>
+  - m_image : int
+  + rendre(niveau : const Niveau&, etat : EtatPartie) : QImage
+  - detecterEvenements(...) : void
+  - animer(...) : void
+  - eclairage(lumieres) : QImage
+  - {static} flouter(image : QImage&, rayon : int) : void
+  - {static} construireSprite(lignes) : Sprite
+}
+
+enum TypeCase {
+  VIDE
+  SAPIN
+  TRAINEAU
+}
+enum EtatPartie {
+  EN_COURS
+  EN_PAUSE
+  GAGNEE
+  PERDUE
+}
+enum Direction {
+  HAUT
+  BAS
+  GAUCHE
+  DROITE
+}
+enum Difficulte {
+  FACILE
+  NORMALE
+  DIFFICILE
+}
+
+MainWindow *-- "1" MoteurDeJeu : -m_moteur
+MainWindow *-- "1" Rendu : -m_rendu
+Rendu ..> Niveau : <<lit>>
+MoteurDeJeu *-- "1" Niveau : -m_niveau
+Niveau *-- "1" Joueur : -m_joueur\n(Père Noël)
+Niveau *-- "9" Cadeau : -m_cadeaux
+Niveau *-- "2" Lutin : -m_lutins
+Niveau ..> TypeCase : grille
+MoteurDeJeu ..> EtatPartie
+MoteurDeJeu ..> Difficulte
+Niveau ..> Direction
+Niveau ..> Utilitaire : <<utilise>>
+@enduml

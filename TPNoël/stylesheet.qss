@@ -1,0 +1,87 @@
+/* Feuille de style : nuit d'hiver, néons et police pixel (Press Start 2P) */
+
+* {
+    font-family: "Press Start 2P";
+}
+
+QMainWindow, QWidget#centralwidget {
+    background-color: #070a18;
+}
+
+QLabel {
+    color: #dfe8ff;
+    font-size: 8px;
+}
+
+QLabel#labelTitre {
+    color: #ffd54a;
+    font-size: 24px;
+    padding: 6px;
+}
+
+QLabel#labelHotte, QLabel#labelDeposes, QLabel#labelVies, QLabel#labelPas {
+    background-color: #0f1633;
+    border: 2px solid #2b3a78;
+    padding: 8px 4px;
+    font-size: 16px;
+}
+
+QLabel#labelHotte   { color: #7fe0ff; border-color: #2a6f8f; }
+QLabel#labelDeposes { color: #ffd54a; border-color: #8f6f1f; }
+QLabel#labelVies    { color: #ff6b6b; border-color: #8f2a3a; }
+QLabel#labelPas     { color: #b7ff8a; border-color: #3f7f2a; }
+
+QLabel#labelEtat {
+    color: #ffd54a;
+}
+
+QLabel#labelJeu {
+    border: 3px solid #1d2a5c;
+    background-color: #000000;
+}
+
+QPushButton {
+    background-color: #8e1b2a;
+    color: #ffe9a8;
+    border: 2px solid #ff5a6e;
+    padding: 7px 10px;
+    font-size: 8px;
+}
+
+QPushButton:hover {
+    background-color: #b3253a;
+}
+
+QPushButton:pressed {
+    background-color: #5e1220;
+}
+
+QPushButton:disabled {
+    background-color: #2a2d3a;
+    color: #6b6f80;
+    border-color: #3a3d4a;
+}
+
+QComboBox {
+    background-color: #0f1633;
+    color: #dfe8ff;
+    border: 2px solid #2b3a78;
+    padding: 4px;
+    font-size: 8px;
+}
+
+QComboBox QAbstractItemView {
+    background-color: #0f1633;
+    color: #dfe8ff;
+    selection-background-color: #2b3a78;
+}
+
+QCheckBox {
+    color: #9dffb0;
+    font-size: 8px;
+}
+
+QStatusBar {
+    color: #7d8bb8;
+    font-size: 8px;
+}

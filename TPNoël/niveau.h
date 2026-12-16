@@ -1,0 +1,98 @@
+/**
+ * \file niveau.h
+ * \brief Fichier de déclaration de la classe Niveau (le terrain et ses occupants).
+ */
+
+#ifndef NIVEAU_H
+#define NIVEAU_H
+
+#include "cadeau.h"
+#include "defines.h"
+#include "joueur.h"
+#include "lutin.h"
+
+#include <QPoint>
+#include <QVector>
+
+#include <random>
+
+/** -----------------------------------------------------------
+    * \Class Niveau
+    * \Brief Le terrain de jeu : grille fixe (vide, sapins, traîneau), Père Noël,
+    *        cadeaux et lutins. Applique toutes les règles du jeu
+    *        (déplacements, ramassage, dépôt, contacts).
+*/
+class Niveau
+{
+public:
+    // Constructeur
+    Niveau();
+
+    void reset();
+
+    // Interrogation du terrain
+    bool estDansTerrain( const QPoint & position ) const;
+    bool estAccessible( const QPoint & position ) const;
+    TypeCase typeCase( const QPoint & position ) const;
+    QPoint traineau() const;
+
+    // Déplacements (chacun applique ensuite les règles d'interaction)
+    bool deplacerJoueur( Direction direction );
+    void deplacerCadeaux();
+    void deplacerLutins();
+
+    // État de la partie
+    bool estGagne() const;
+    bool estPerdu() const;
+    int nbDeposes() const;
+    int nbCadeauxDisponibles() const;
+
+    // Accès aux objets du niveau
+    const Joueur & joueur() const;
+    Joueur & joueur();
+    Cadeau & cadeau( int indice );
+    Lutin & lutin( int indice );
+    int nbLutins() const;
+    const QVector<Cadeau> & cadeaux() const;
+    const QVector<Lutin> & lutins() const;
+
+    // Fonctionnalité personnelle : obstacles (sapins) activables
+    void setSapinsActifs( bool actifs );
+    bool sapinsActifs() const;
+
+    void verifierInteractions();
+
+
+private:
+    void construireGrille();
+    void verifierContactLutins();
+    void verifierRamassage();
+    void verifierTraineau();
+    void deposerHotte();
+
+    /** \brief Contenu fixe de chaque case : m_grille[ligne][colonne]. */
+    TypeCase m_grille[NB_LIGNES][NB_COLONNES];
+
+    /** \brief Case du traîneau (en bas à gauche). */
+    QPoint m_traineau;
+
+    /** \brief Le Père Noël. */
+    Joueur m_joueur;
+
+    /** \brief Les neuf cadeaux. */
+    QVector<Cadeau> m_cadeaux;
+
+    /** \brief Les lutins (un horizontal, un vertical). */
+    QVector<Lutin> m_lutins;
+
+    /** \brief Nombre de cadeaux déposés dans le traîneau. */
+    int m_nbDeposes;
+
+    /** \brief Vrai si les sapins (obstacles) sont placés sur le terrain. */
+    bool m_sapinsActifs;
+
+    /** \brief Générateur aléatoire pour la direction des cadeaux. */
+    std::mt19937 m_generateur;
+};
+
+#endif // NIVEAU_H

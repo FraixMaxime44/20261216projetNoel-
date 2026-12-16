@@ -1,0 +1,6 @@
+build-*/
+*.pro.user
+*.7z
+*.zip
+*.code-workspace
+TP5_Noel_Activite_eleve.pdf

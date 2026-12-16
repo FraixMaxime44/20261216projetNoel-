@@ -1,0 +1,6 @@
+<RCC>
+    <qresource prefix="/">
+        <file>stylesheet.qss</file>
+        <file>fonts/PressStart2P-Regular.ttf</file>
+    </qresource>
+</RCC>
