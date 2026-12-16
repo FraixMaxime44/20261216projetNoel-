@@ -401,6 +401,10 @@ void Rendu::construireFond( const Niveau & niveau )
             const int lx = x % TAILLE_SPRITE, ly = y % TAILLE_SPRITE;
             QColor c = ( ( cx + cy ) % 2 == 0 ) ? QColor( 178, 192, 222 ) : QColor( 168, 183, 215 );
 
+            // congères : de larges ondulations claires et sombres dans la neige
+            const qreal vague = std::sin( x * 0.09 + std::sin( y * 0.05 ) * 2.0 ) + std::sin( y * 0.11 + x * 0.03 );
+            c = c.lighter( 100 + qRound( vague * 1.5 ) * 3 );
+
             int r = tirage( generateur );
             if ( r < 2 )      c = QColor( 214, 224, 248 );
             else if ( r < 6 ) c = c.darker( 108 );
@@ -700,6 +704,17 @@ void Rendu::dessinerScene( QPainter & p, QPainter & l, QPainter & m, QVector<Lum
         }
     }
 
+    // la neige scintille : quelques cristaux s'allument un instant (et brillent grâce au bloom)
+    for ( int i = 0; i < 80; ++i )
+    {
+        const qreal eclat = std::sin( m_image * 0.07 + i * 1.7 );
+        if ( eclat < 0.90 )
+            continue;
+        const int x = ( i * 97 + 13 ) % L, y = ( i * 57 + 31 + i * i ) % H;
+        p.fillRect( x, y, 1, 1, QColor( 255, 255, 255 ) );
+        l.fillRect( x, y, 1, 1, eclat > 0.97 ? QColor( 190, 210, 255 ) : QColor( 90, 105, 150 ) );
+    }
+
     // sapins et traîneau
     static const QColor guirlandes[4] = { QColor( 255, 60, 60 ), QColor( 255, 210, 60 ),
                                           QColor( 80, 200, 255 ), QColor( 255, 90, 220 ) };
@@ -792,7 +807,7 @@ void Rendu::dessinerScene( QPainter & p, QPainter & l, QPainter & m, QVector<Lum
     // après une défaite, la lanterne du Père Noël s'éteint doucement
     const qreal extinction = qMax( 0.22, 1.0 - m_extinction / 70.0 );
     lumieres.append( { ( m_affJoueur + QPointF( 0.5, 0.5 ) ) * T, T * 4.2 * vacillement * extinction,
-                       QColor( 240, 180, 120 ), idJoueur } );
+                       QColor( 255, 200, 135 ), idJoueur } );
 
     // éclairs des explosions (étincelles, feu d'artifice)
     for ( const Lumiere & eclair : m_eclairs )
