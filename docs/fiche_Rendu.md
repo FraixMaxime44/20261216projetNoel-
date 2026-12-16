@@ -1,6 +1,6 @@
 # Fiche de révision : la classe `Rendu`
 
-Fichiers : `TPNoël/rendu.h` et `TPNoël/rendu.cpp`. À lire avant l'oral (Partie 3 du diaporama).
+Fichiers : `TPNoël/rendu.h` et `TPNoël/rendu.cpp`. À lire avant l'oral : le diaporama suit le même plan.
 
 ## En une phrase
 
