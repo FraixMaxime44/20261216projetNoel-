@@ -158,6 +158,10 @@ Chaîne : `QTimer` → `MainWindow::animer()` → `Rendu::rendre()` → l'image 
 - **Pourquoi `construireSprite` est `static` ?** Elle n'utilise aucun attribut de l'objet : elle transforme
   seulement du texte en image.
 - **C'est quoi un `QPainter` ?** L'objet de Qt qui dessine sur une image (ou sur un widget).
+- **C'est quoi `p`, `l` et `m` ?** Trois `QPainter`, un par image : `p` (peintre) dessine les couleurs sur
+  `base`, `l` (lumière) seulement ce qui brille sur `lum` (pour le halo), `m` (masque) la silhouette des
+  personnages sur `masque` (pour savoir où mettre les ombres). Chaque sprite est dessiné au même endroit
+  sur les trois images (voir `dessinerSprite`).
 - **Que fait `Multiply` ?** Il multiplie le dessin par la lumière : là où la lumière est sombre, le dessin
   devient sombre.
 
