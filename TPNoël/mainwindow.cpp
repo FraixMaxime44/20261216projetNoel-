@@ -43,8 +43,14 @@ MainWindow::MainWindow(QWidget *parent)
     m_ui->labelVies->hide();
     m_ui->labelPas->hide();
     m_labelTableau = new QLabel(this);
-    m_labelTableau->setFixedSize(Rendu::largeur(), 76);
+    m_ui->labelTitre->hide();       // le titre est maintenant dessiné (et animé) dans le bandeau
+    m_labelTableau->setFixedSize(Rendu::largeur(), 128);
     m_ui->verticalLayout->insertWidget(m_ui->verticalLayout->indexOf(m_ui->labelJeu), m_labelTableau);
+
+    // les commandes (vitesse, sapins, boutons) passent sous la zone de jeu
+    m_ui->verticalLayout->removeItem(m_ui->layoutCommandes);
+    m_ui->layoutCommandes->setParent(nullptr);
+    m_ui->verticalLayout->addLayout(m_ui->layoutCommandes);
 
     // zone de jeu à la taille de l'image produite par le rendu
     m_ui->labelJeu->setFixedSize(Rendu::largeur(), Rendu::hauteur());
@@ -114,8 +120,6 @@ void MainWindow::rafraichir()
     m_ui->labelDeposes->setText(QString("DEPOSES %1/%2").arg(niveau.nbDeposes()).arg(NB_CADEAUX));
     m_ui->labelVies->setText(QString("VIES %1/%2").arg(joueur.vies()).arg(NB_VIES_DEPART));
     m_ui->labelPas->setText(QString("PAS %1").arg(joueur.nbPas()));
-
-    m_labelTableau->setPixmap(QPixmap::fromImage(m_rendu.rendreTableau(niveau, m_moteur.numeroNiveau())));
 
     switch (m_moteur.etat())
     {
@@ -192,6 +196,7 @@ void MainWindow::jouerSons()
 void MainWindow::animer()
 {
     m_ui->labelJeu->setPixmap(QPixmap::fromImage(m_rendu.rendre(m_moteur.niveau(), m_moteur.etat(), m_moteur.numeroNiveau())));
+    m_labelTableau->setPixmap(QPixmap::fromImage(m_rendu.rendreTableau(m_moteur.niveau(), m_moteur.numeroNiveau())));
 }
 
 /** -----------------------------------------------------------

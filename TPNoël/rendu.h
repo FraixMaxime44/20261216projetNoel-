@@ -130,6 +130,8 @@ private:
     QImage eclairage( const QVector<Lumiere> & lumieres, const QImage & masque ) const;
     void ondeDeChoc( QImage & image ) const;
     static void aberration( QImage & image );
+    void construireBruit();
+    qreal bruit( qreal x, qreal y ) const;
     void ajouterTexte( const QPointF & position, const QString & texte, const QColor & couleur, int vie = 40 );
 
     /** \brief Sprites de base. */
@@ -148,6 +150,11 @@ private:
     QVector<QPointF> m_affLutins;
     QVector<QPointF> m_affCadeaux;
     bool m_joueurVersGauche;
+
+    /** \brief Relief de la neige : une normale (x, y, z) par pixel, pour l'éclairage. */
+    QVector<float> m_normales;
+    /** \brief Texture de bruit 64 x 64 qui se répète (relief, brume). */
+    QVector<float> m_bruit;
 
     QVector<Particule> m_particules;
     QVector<Occulteur> m_occulteurs;    // reconstruit à chaque image

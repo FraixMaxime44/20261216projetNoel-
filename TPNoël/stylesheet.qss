@@ -36,49 +36,85 @@ QLabel#labelEtat {
 }
 
 QLabel#labelJeu {
-    border: 3px solid #1d2a5c;
+    border: 2px solid #2b3a78;
     background-color: #000000;
 }
 
 QPushButton {
-    background-color: #8e1b2a;
+    background-color: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                                      stop:0 #cf3148, stop:0.5 #a01e31, stop:0.51 #7d1525, stop:1 #5c0e1b);
     color: #ffe9a8;
-    border: 2px solid #ff5a6e;
-    padding: 7px 10px;
+    border: 2px solid #ff7a8a;
+    border-right-color: #3a0810;
+    border-bottom-color: #3a0810;
+    padding: 9px 14px;
     font-size: 8px;
 }
 
 QPushButton:hover {
-    background-color: #b3253a;
+    color: #ffffff;
+    border: 2px solid #ffd54a;
 }
 
 QPushButton:pressed {
-    background-color: #5e1220;
+    background-color: #5c0e1b;
+    border: 2px solid #3a0810;
+    padding: 10px 14px 8px 14px;
 }
 
 QPushButton:disabled {
-    background-color: #2a2d3a;
-    color: #6b6f80;
-    border-color: #3a3d4a;
+    background-color: #1c1f2e;
+    color: #5b5f72;
+    border: 2px solid #2c3042;
 }
 
 QComboBox {
-    background-color: #0f1633;
-    color: #dfe8ff;
-    border: 2px solid #2b3a78;
-    padding: 4px;
+    background-color: #0c1230;
+    color: #7fe0ff;
+    border: 2px solid #2a6f8f;
+    padding: 6px 8px;
     font-size: 8px;
+    min-width: 90px;
+}
+
+QComboBox:hover {
+    border-color: #7fe0ff;
+}
+
+QComboBox::drop-down {
+    border-left: 2px solid #2a6f8f;
+    width: 18px;
 }
 
 QComboBox QAbstractItemView {
-    background-color: #0f1633;
+    background-color: #0c1230;
     color: #dfe8ff;
-    selection-background-color: #2b3a78;
+    border: 2px solid #2a6f8f;
+    selection-background-color: #2a6f8f;
+    selection-color: #ffffff;
 }
 
 QCheckBox {
     color: #9dffb0;
     font-size: 8px;
+    spacing: 8px;
+}
+
+QCheckBox::indicator {
+    width: 10px;
+    height: 10px;
+    border: 2px solid #9dffb0;
+    background-color: #0c1230;
+}
+
+QCheckBox::indicator:checked {
+    background-color: #9dffb0;
+    border: 2px solid #0c1230;
+    outline: 2px solid #9dffb0;
+}
+
+QLabel#labelDifficulte {
+    color: #7fe0ff;
 }
 
 QStatusBar {

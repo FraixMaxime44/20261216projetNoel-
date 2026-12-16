@@ -33,6 +33,8 @@ namespace
     const int L = NB_COLONNES * TAILLE_SPRITE;
     /** \brief Hauteur de l'image "pixel art". */
     const int H = NB_LIGNES * TAILLE_SPRITE;
+    /** \brief Taille des paliers de lumière (plus grand = marches plus visibles). */
+    const int PALIER = 8;
     /** \brief Nombre de flocons de neige. */
     const int NB_FLOCONS = 90;
 
@@ -109,6 +111,16 @@ Rendu::Rendu()
         f.taille = hasard( 0, 1 ) < 0.15 ? 2 : 1;
         m_flocons.append( f );
     }
+    for ( int i = 0; i < 9; ++i )       // gros flocons de premier plan, plus rapides
+    {
+        Flocon f;
+        f.position = QPointF( hasard( 0, L ), hasard( 0, H ) );
+        f.vitesse = hasard( 0.9, 1.4 );
+        f.phase = hasard( 0, 6.28 );
+        f.taille = 3;
+        m_flocons.append( f );
+    }
+    construireBruit();
 }
 
 /** -----------------------------------------------------------
@@ -128,32 +140,65 @@ int Rendu::hauteur()
 }
 
 /** -----------------------------------------------------------
-    * \Brief Dessine le tableau de bord en pixel art : vies (coeurs), hotte
-    *        (paquets), cadeaux déposés (un paquet par cadeau) et nombre de pas.
+    * \Brief Dessine le bandeau du haut en pixel art : le titre (un reflet le
+    *        traverse) puis le tableau de bord : vies (coeurs), hotte (paquets),
+    *        cadeaux déposés (un paquet par cadeau) et nombre de pas.
     *        Chaque compteur est aussi écrit en chiffres (ex. "VIES 3/3").
     * \param niveau Le niveau à afficher.
     * \param numeroNiveau Le numéro du niveau (mode infini).
-    * \return L'image du tableau de bord (720 pixels de large).
+    * \return L'image du bandeau (720 x 128 pixels).
 */
 QImage Rendu::rendreTableau( const Niveau & niveau, int numeroNiveau ) const
 {
-    const int LT = 360, HT = 38, ZOOM = 2;
+    const int LT = 360, HT = 64, ZOOM = 2, Y0 = 26, HB = 38;
     const QImage::Format format = QImage::Format_ARGB32_Premultiplied;
     const Joueur & joueur = niveau.joueur();
 
     QImage base( LT, HT, format ), lum( LT, HT, format );
-    base.fill( QColor( 6, 8, 22 ) );
+    base.fill( QColor( 5, 7, 20 ) );
     lum.fill( Qt::transparent );
     QPainter p( &base ), l( &lum );
 
     QFont police( "Press Start 2P" );
     police.setStyleStrategy( QFont::NoAntialias );
-    police.setPixelSize( 8 );
+    police.setPixelSize( 16 );
     for ( QPainter * peintre : { &p, &l } )
     {
         peintre->setRenderHint( QPainter::TextAntialiasing, false );
         peintre->setFont( police );
     }
+
+    // ---- le titre : étoiles qui scintillent, lettres dorées, reflet blanc qui passe
+    for ( int i = 0; i < 26; ++i )
+    {
+        const qreal eclat = std::sin( m_temps * 0.09 + i * 2.1 );
+        if ( eclat < 0.2 )
+            continue;
+        const int x = ( i * 53 + 7 ) % LT, y = 1 + ( i * 17 ) % 23;
+        p.fillRect( x, y, 1, 1, QColor( 200, 215, 255 ) );
+        if ( eclat > 0.8 )
+            l.fillRect( x, y, 1, 1, QColor( 150, 170, 230 ) );
+    }
+    const QRect zoneTitre( 0, 3, LT, 20 );
+    const QString titre( "LA HOTTE DU PERE NOEL" );
+    p.setPen( QColor( 150, 20, 40 ) );
+    p.drawText( zoneTitre.translated( 1, 2 ), Qt::AlignCenter, titre );
+    p.setPen( QColor( 255, 206, 72 ) );
+    p.drawText( zoneTitre, Qt::AlignCenter, titre );
+    l.setPen( QColor( 150, 110, 30 ) );
+    l.drawText( zoneTitre, Qt::AlignCenter, titre );
+    const int reflet = ( m_temps * 4 ) % 700 - 60;
+    for ( QPainter * peintre : { &p, &l } )
+    {
+        peintre->setClipRect( reflet, 0, 22, Y0 );
+        peintre->setPen( QColor( 255, 255, 255 ) );
+        peintre->drawText( zoneTitre, Qt::AlignCenter, titre );
+        peintre->setClipping( false );
+    }
+
+    police.setPixelSize( 8 );
+    p.setFont( police );
+    l.setFont( police );
 
     // un "gros pixel" de 2 x 2, dessiné sur l'image et sur le calque lumineux
     auto point = [&]( int x, int y, const QColor & couleur, bool brille )
@@ -185,50 +230,67 @@ QImage Rendu::rendreTableau( const Niveau & niveau, int numeroNiveau ) const
     };
     auto bloc = [&]( int x, int largeurBloc, const QString & texte, const QColor & couleur )
     {
-        p.fillRect( x, 1, largeurBloc, HT - 2, QColor( 12, 16, 40 ) );
-        p.setPen( attenuer( couleur, 0.45 ) );
-        p.drawRect( x, 1, largeurBloc - 1, HT - 3 );
+        p.fillRect( x, Y0 + 1, largeurBloc, HB - 2, QColor( 12, 16, 40 ) );
+        p.fillRect( x + 1, Y0 + 2, largeurBloc - 2, 13, QColor( 18, 24, 56 ) );
+        p.setPen( attenuer( couleur, 0.5 ) );
+        p.setBrush( Qt::NoBrush );
+        p.drawRect( x, Y0 + 1, largeurBloc - 1, HB - 3 );
+        // coins lumineux
+        for ( const QPoint & coin : { QPoint( x, Y0 + 1 ), QPoint( x + largeurBloc - 1, Y0 + 1 ),
+                                      QPoint( x, Y0 + HB - 2 ), QPoint( x + largeurBloc - 1, Y0 + HB - 2 ) } )
+        {
+            p.fillRect( coin.x(), coin.y(), 1, 1, couleur );
+            l.fillRect( coin.x(), coin.y(), 1, 1, couleur );
+        }
         p.setPen( couleur );
-        p.drawText( QRect( x, 5, largeurBloc, 10 ), Qt::AlignCenter, texte );
+        p.drawText( QRect( x, Y0 + 5, largeurBloc, 10 ), Qt::AlignCenter, texte );
         l.setPen( attenuer( couleur, 0.55 ) );
-        l.drawText( QRect( x, 5, largeurBloc, 10 ), Qt::AlignCenter, texte );
+        l.drawText( QRect( x, Y0 + 5, largeurBloc, 10 ), Qt::AlignCenter, texte );
     };
 
-    // vies
+    // vies : le dernier coeur bat quand il ne reste qu'une vie
     bloc( 0, 82, QString( "VIES %1/%2" ).arg( joueur.vies() ).arg( NB_VIES_DEPART ), QColor( 255, 90, 110 ) );
     for ( int i = 0; i < NB_VIES_DEPART; ++i )
-        coeur( 15 + i * 19, 20, i < joueur.vies() );
+    {
+        const bool bat = ( joueur.vies() == 1 && i == 0 && ( m_temps / 8 ) % 2 == 0 );
+        coeur( 15 + i * 19, Y0 + 20 - ( bat ? 1 : 0 ), i < joueur.vies() );
+    }
 
     // hotte
     static const QColor paquets[3] = { QColor( 255, 90, 90 ), QColor( 90, 200, 255 ), QColor( 120, 230, 120 ) };
     bloc( 84, 86, QString( "HOTTE %1/%2" ).arg( joueur.nbCadeauxHotte() ).arg( CAPACITE_HOTTE ), QColor( 110, 210, 255 ) );
     for ( int i = 0; i < CAPACITE_HOTTE; ++i )
-        paquet( 84 + 22 + i * 16, 21, paquets[i % 3], i < joueur.nbCadeauxHotte() );
+        paquet( 84 + 22 + i * 16, Y0 + 21, paquets[i % 3], i < joueur.nbCadeauxHotte() );
 
     // cadeaux déposés
     bloc( 172, 116, QString( "DEPOSES %1/%2" ).arg( niveau.nbDeposes() ).arg( NB_CADEAUX ), QColor( 255, 214, 90 ) );
     for ( int i = 0; i < NB_CADEAUX && i < niveau.cadeaux().size(); ++i )
-        paquet( 172 + 5 + i * 12, 21, niveau.cadeaux()[i].couleur(), i < niveau.nbDeposes() );
+        paquet( 172 + 5 + i * 12, Y0 + 21, niveau.cadeaux()[i].couleur(), i < niveau.nbDeposes() );
 
     // pas (et niveau du mode infini)
     bloc( 290, 70, QString( "PAS %1" ).arg( joueur.nbPas() ), QColor( 130, 240, 150 ) );
     p.setPen( QColor( 150, 160, 210 ) );
-    p.drawText( QRect( 290, 22, 70, 10 ), Qt::AlignCenter, QString( "NIV. %1" ).arg( numeroNiveau ) );
+    p.drawText( QRect( 290, Y0 + 22, 70, 10 ), Qt::AlignCenter, QString( "NIV. %1" ).arg( numeroNiveau ) );
     p.end();
     l.end();
 
     // agrandissement net + halo lumineux (bloom), comme pour l'image du jeu
     QImage halo = lum;
     flouter( halo, 2 );
+    QImage halo2 = lum.scaled( LT / 2, HT / 2, Qt::IgnoreAspectRatio, Qt::SmoothTransformation );
+    flouter( halo2, 2 );
     QImage ecran( LT * ZOOM, HT * ZOOM, QImage::Format_RGB32 );
     QPainter e( &ecran );
     e.drawImage( ecran.rect(), base );
     e.setRenderHint( QPainter::SmoothPixmapTransform, true );
     e.setCompositionMode( QPainter::CompositionMode_Plus );
     e.drawImage( ecran.rect(), halo );
+    e.setOpacity( 0.8 );
+    e.drawImage( ecran.rect(), halo2 );
+    e.setOpacity( 1.0 );
     e.setCompositionMode( QPainter::CompositionMode_SourceOver );
     for ( int y = 1; y < ecran.height(); y += 2 )
-        e.fillRect( 0, y, ecran.width(), 1, QColor( 0, 0, 0, 45 ) );
+        e.fillRect( 0, y, ecran.width(), 1, QColor( 0, 0, 0, 40 ) );
     e.end();
     return ecran;
 }
@@ -380,6 +442,49 @@ void Rendu::posteriser( QImage & image, int niveaux )
 }
 
 /** -----------------------------------------------------------
+    * \Brief Fabrique une texture de bruit doux 64 x 64 qui se répète sans
+    *        raccord : des valeurs au hasard tous les 8 pixels, reliées en douceur.
+*/
+void Rendu::construireBruit()
+{
+    const int N = 64, CASE = 8, G = N / CASE;
+    std::mt19937 generateur( 77 );
+    std::uniform_real_distribution<float> tirage( 0.0f, 1.0f );
+    float grille[8][8];
+    for ( int j = 0; j < G; ++j )
+        for ( int i = 0; i < G; ++i )
+            grille[j][i] = tirage( generateur );
+
+    m_bruit.resize( N * N );
+    for ( int y = 0; y < N; ++y )
+        for ( int x = 0; x < N; ++x )
+        {
+            const int i0 = x / CASE, j0 = y / CASE, i1 = ( i0 + 1 ) % G, j1 = ( j0 + 1 ) % G;
+            float fx = ( x % CASE ) / float( CASE ), fy = ( y % CASE ) / float( CASE );
+            fx = fx * fx * ( 3 - 2 * fx );      // transition douce
+            fy = fy * fy * ( 3 - 2 * fy );
+            const float haut = grille[j0][i0] + ( grille[j0][i1] - grille[j0][i0] ) * fx;
+            const float bas = grille[j1][i0] + ( grille[j1][i1] - grille[j1][i0] ) * fx;
+            m_bruit[y * N + x] = haut + ( bas - haut ) * fy;
+        }
+}
+
+/** -----------------------------------------------------------
+    * \Brief Lit la texture de bruit (entre 0 et 1) en un point quelconque.
+*/
+qreal Rendu::bruit( qreal x, qreal y ) const
+{
+    const int N = 64;
+    const int xi = int( std::floor( x ) ), yi = int( std::floor( y ) );
+    const qreal fx = x - xi, fy = y - yi;
+    const int x0 = ( ( xi % N ) + N ) % N, y0 = ( ( yi % N ) + N ) % N;
+    const int x1 = ( x0 + 1 ) % N, y1 = ( y0 + 1 ) % N;
+    const qreal haut = m_bruit[y0 * N + x0] + ( m_bruit[y0 * N + x1] - m_bruit[y0 * N + x0] ) * fx;
+    const qreal bas = m_bruit[y1 * N + x0] + ( m_bruit[y1 * N + x1] - m_bruit[y1 * N + x0] ) * fx;
+    return haut + ( bas - haut ) * fy;
+}
+
+/** -----------------------------------------------------------
     * \Brief Dessine le fond enneigé (couleurs claires : l'éclairage les assombrira),
     *        avec les traces de pas sur le parcours des lutins.
 */
@@ -416,6 +521,32 @@ void Rendu::construireFond( const Niveau & niveau )
                     c = QColor( 90, 98, 136 );
             }
             m_fond.setPixel( x, y, c.rgb() );
+        }
+
+    // relief de la neige : une hauteur par pixel (congères, bosses, chemins tassés
+    // par les lutins), puis une "normale" par pixel = la direction vers laquelle
+    // la neige est tournée. Une bosse tournée vers une lanterne sera plus éclairée.
+    QVector<float> hauteur( L * H );
+    for ( int y = 0; y < H; ++y )
+        for ( int x = 0; x < L; ++x )
+        {
+            qreal h = 1.4 * ( std::sin( x * 0.09 + std::sin( y * 0.05 ) * 2.0 ) + std::sin( y * 0.11 + x * 0.03 ) )
+                    + 2.4 * bruit( x * 1.0, y * 1.0 ) + 1.1 * bruit( x * 2.3 + 11, y * 2.3 + 5 );
+            if ( chemin.contains( QPoint( x / TAILLE_SPRITE, y / TAILLE_SPRITE ) ) )
+                h += 0.7 * bruit( x * 4.1, y * 4.1 );     // neige tassée, plus irrégulière
+            hauteur[y * L + x] = float( h );
+        }
+    m_normales.resize( L * H * 3 );
+    for ( int y = 0; y < H; ++y )
+        for ( int x = 0; x < L; ++x )
+        {
+            const int xg = qMax( 0, x - 1 ), xd = qMin( L - 1, x + 1 ), yh = qMax( 0, y - 1 ), yb = qMin( H - 1, y + 1 );
+            const qreal nx = -( hauteur[y * L + xd] - hauteur[y * L + xg] ) * 0.42;
+            const qreal ny = -( hauteur[yb * L + x] - hauteur[yh * L + x] ) * 0.42;
+            const qreal longueur = std::sqrt( nx * nx + ny * ny + 1.0 );
+            m_normales[( y * L + x ) * 3] = float( nx / longueur );
+            m_normales[( y * L + x ) * 3 + 1] = float( ny / longueur );
+            m_normales[( y * L + x ) * 3 + 2] = float( 1.0 / longueur );
         }
 
     m_fondValide = true;
@@ -593,7 +724,8 @@ void Rendu::animer( const Niveau & niveau, EtatPartie etat )
     for ( Flocon & f : m_flocons )
     {
         f.position.ry() += f.vitesse;
-        f.position.rx() += std::sin( f.phase + f.position.y() * 0.06 ) * 0.25;
+        f.position.rx() += std::sin( f.phase + f.position.y() * 0.06 ) * 0.25
+                + ( 0.18 + 0.22 * std::sin( m_image * 0.011 ) ) * f.vitesse;      // rafales de vent
         if ( f.position.y() > H + 2 )
             f.position = QPointF( hasard( 0, L ), -2 );
         if ( f.position.x() < 0 ) f.position.rx() += L;
@@ -610,7 +742,7 @@ void Rendu::animer( const Niveau & niveau, EtatPartie etat )
         if ( --m_eclairs[i].vie <= 0 )
             m_eclairs.remove( i );
     for ( int i = m_traces.size() - 1; i >= 0; --i )
-        if ( ++m_traces[i].age > 900 )
+        if ( ++m_traces[i].age > 100 )    // environ 3 secondes
             m_traces.remove( i );
     for ( int i = m_textes.size() - 1; i >= 0; --i )
     {
@@ -687,20 +819,25 @@ void Rendu::dessinerScene( QPainter & p, QPainter & l, QPainter & m, QVector<Lum
     const qreal T = TAILLE_SPRITE;
     p.drawImage( 0, 0, m_fond );
 
-    // traces de pas du Père Noël (elles s'effacent peu à peu sous la neige)
+    // traces de pas du Père Noël : la neige les recouvre en 3 secondes environ
     for ( const Trace & t : m_traces )
     {
         const int x = t.caseGrille.x() * TAILLE_SPRITE, y = t.caseGrille.y() * TAILLE_SPRITE;
-        const QColor creux( 78, 88, 132, 200 - t.age * 200 / 900 );
+        const int opacite = 210 - t.age * 210 / 100;
+        const QColor creux( 62, 72, 120, opacite ), bord( 235, 240, 255, opacite / 2 );
         if ( t.horizontale )
         {
             p.fillRect( x + 3, y + 9, 3, 2, creux );
+            p.fillRect( x + 3, y + 11, 3, 1, bord );
             p.fillRect( x + 10, y + 12, 3, 2, creux );
+            p.fillRect( x + 10, y + 14, 3, 1, bord );
         }
         else
         {
             p.fillRect( x + 5, y + 3, 2, 3, creux );
+            p.fillRect( x + 7, y + 3, 1, 3, bord );
             p.fillRect( x + 9, y + 10, 2, 3, creux );
+            p.fillRect( x + 11, y + 10, 1, 3, bord );
         }
     }
 
@@ -756,6 +893,21 @@ void Rendu::dessinerScene( QPainter & p, QPainter & l, QPainter & m, QVector<Lum
                     p.fillRect( x, y, 3, 3, couleur );
                     p.fillRect( x + 1, y, 1, 3, QColor( 255, 206, 72 ) );
                     l.fillRect( x, y, 3, 3, attenuer( couleur, 0.5 ) );
+                }
+
+                // quand la hotte contient des cadeaux, un anneau doré appelle le Père Noël
+                if ( niveau.joueur().nbCadeauxHotte() > 0 )
+                {
+                    const int phase = m_image % 36;
+                    const qreal rayon = 5 + phase * 0.45;
+                    const QColor anneau( 255, 214, 90, 230 - phase * 6 );
+                    const QPointF centre( colonne * T + 8, ligne * T + 9 );
+                    for ( QPainter * peintre : { &p, &l } )
+                    {
+                        peintre->setPen( anneau );
+                        peintre->setBrush( Qt::NoBrush );
+                        peintre->drawEllipse( centre, rayon, rayon * 0.7 );
+                    }
                 }
 
                 const qreal flamme = 0.85 + 0.1 * std::sin( m_image * 0.5 ) + hasard( 0, 0.06 );
@@ -819,118 +971,148 @@ void Rendu::dessinerScene( QPainter & p, QPainter & l, QPainter & m, QVector<Lum
 }
 
 /** -----------------------------------------------------------
-    * \Brief Calcule la carte de lumière.
+    * \Brief Calcule la carte de lumière, pixel par pixel.
     *
-    * Deux cartes sont calculées : "ombree" (avec les ombres portées, pour le sol)
-    * et "directe" (sans ombre, pour les personnages eux-mêmes, repérés par le masque).
-    * Pour chaque lumière : un halo dégradé, dans lequel on "gomme" la silhouette
-    * étirée de chaque objet voisin. Le clair de lune (coloré par une aurore
-    * boréale qui ondule) projette lui aussi une ombre, toujours dans la même direction.
+    * Pour chaque pixel on additionne :
+    *  - le clair de lune, coloré par une aurore boréale qui ondule ;
+    *  - chaque lumière proche : plus forte près de son centre, et plus forte si
+    *    la neige est tournée vers elle (relief, voir m_normales).
+    * Les ombres : pour chaque lumière on dessine la silhouette étirée des objets
+    * voisins, du côté opposé à la lumière ; un pixel du sol sous une silhouette
+    * ne reçoit presque pas cette lumière. Les personnages eux-mêmes (repérés par
+    * le masque) reçoivent toujours la lumière, pour rester lisibles.
     * \param lumieres Les sources de lumière de l'image.
     * \param masque Les pixels occupés par un personnage ou un objet.
 */
 QImage Rendu::eclairage( const QVector<Lumiere> & lumieres, const QImage & masque ) const
 {
     const QImage::Format format = QImage::Format_ARGB32_Premultiplied;
-    QImage ombree( L, H, format ), directe( L, H, format );
-    ombree.fill( Qt::black );
-    directe.fill( Qt::black );
+    QVector<float> cumul( L * H * 3 );
 
+    // 1. clair de lune (la lune est en haut à gauche) + aurore boréale
+    QImage ombresLune( L, H, format );
+    ombresLune.fill( Qt::transparent );
     {
-        QPainter po( &ombree ), pd( &directe );
-        po.setCompositionMode( QPainter::CompositionMode_Plus );
-        pd.setCompositionMode( QPainter::CompositionMode_Plus );
-
-        for ( const Lumiere & lum : lumieres )
+        QPainter pl( &ombresLune );
+        for ( const Occulteur & o : m_occulteurs )
+            dessinerOmbre( pl, o, QPointF( 0, 0 ), QPointF( 0.80, 0.60 ), 1.15, 1.0 );
+    }
+    for ( int y = 0; y < H; ++y )
+    {
+        const QRgb * ligneMasque = reinterpret_cast<const QRgb *>( masque.constScanLine( y ) );
+        const QRgb * ligneOmbre = reinterpret_cast<const QRgb *>( ombresLune.constScanLine( y ) );
+        for ( int x = 0; x < L; ++x )
         {
-            if ( lum.rayon < 1.0 )
-                continue;
-            const int taille = 2 * int( std::ceil( lum.rayon ) ) + 2;
-            const QPoint origine( int( std::floor( lum.centre.x() ) ) - taille / 2,
-                                  int( std::floor( lum.centre.y() ) ) - taille / 2 );
-            const QPointF centre = lum.centre - origine;
+            const int i = ( y * L + x ) * 3;
+            // l'aurore : le vert et le violet se relaient en larges rubans qui ondulent
+            const qreal onde = std::sin( ( x + y * 0.6 + m_image * 0.4 ) * 0.034 + 1.4 * std::sin( y * 0.021 + m_image * 0.008 ) );
+            const qreal verte = 0.5 + 0.5 * onde, violette = 1.0 - verte;
 
-            // le halo de la lumière
-            QImage halo( taille, taille, format );
-            halo.fill( Qt::transparent );
-            QPainter ph( &halo );
-            QRadialGradient degrade( centre, lum.rayon );
-            QColor milieu = lum.couleur, bord = lum.couleur;
-            milieu.setAlpha( 110 );
-            bord.setAlpha( 0 );
-            degrade.setColorAt( 0.0, lum.couleur );
-            degrade.setColorAt( 0.45, milieu );
-            degrade.setColorAt( 1.0, bord );
-            ph.fillRect( halo.rect(), degrade );
-            pd.drawImage( origine, halo );
-
-            // les ombres portées : on retire de la lumière derrière chaque objet
-            if ( lum.rayon >= 20.0 )
+            qreal relief = 1.0;
+            qreal bonus = 58.0;         // les personnages restent bien lisibles
+            if ( qAlpha( ligneMasque[x] ) == 0 )
             {
-                ph.setCompositionMode( QPainter::CompositionMode_DestinationOut );
-                for ( int i = 0; i < m_occulteurs.size(); ++i )
-                {
-                    if ( i == lum.proprietaire )
-                        continue;
-                    const Occulteur & o = m_occulteurs[i];
-                    const QPointF d = o.pieds - QPointF( 0, 3 ) - lum.centre;
-                    const qreal distance = std::sqrt( d.x() * d.x() + d.y() * d.y() );
-                    if ( distance < 3.0 || distance > lum.rayon + 4 )
-                        continue;
-                    // plus l'objet est loin de la lumière, plus son ombre est longue
-                    const qreal etirement = qBound( 0.7, 0.55 + distance / 22.0, 2.6 );
-                    dessinerOmbre( ph, o, origine, d / distance, etirement, 0.88 );
-                }
+                bonus = 0.0;
+                relief = qBound( 0.0, m_normales[i] * -0.50 + m_normales[i + 1] * -0.45 + m_normales[i + 2] * 0.74, 1.0 ) * 1.3;
+                if ( qAlpha( ligneOmbre[x] ) > 0 )
+                    relief *= 0.42;
             }
-            ph.end();
-            po.drawImage( origine, halo );
+            cumul[i]     = float( ( 20 + 22 * violette ) * relief + bonus );
+            cumul[i + 1] = float( ( 28 + 34 * verte + 3 * violette ) * relief + bonus );
+            cumul[i + 2] = float( ( 64 + 18 * verte + 30 * violette ) * relief + bonus );
         }
     }
 
-    posteriser( ombree, 10 );     // halos "en marches" tramés
-    posteriser( directe, 10 );
-
-    // clair de lune bleuté + reflets d'aurore boréale (bandes vertes et violettes qui dérivent)
-    QImage lune( L, H, format );
-    lune.fill( QColor( 30, 38, 82 ) );
+    // 2. les lumières
+    for ( const Lumiere & lum : lumieres )
     {
-        QPainter pa( &lune );
-        pa.setCompositionMode( QPainter::CompositionMode_Plus );
-        const qreal derive = m_image * 0.35;
-        QLinearGradient aurore( QPointF( derive, 0 ), QPointF( derive + 150, 90 ) );
-        aurore.setSpread( QGradient::RepeatSpread );
-        aurore.setColorAt( 0.00, QColor( 0, 0, 0 ) );
-        aurore.setColorAt( 0.22, QColor( 8, 70, 48 ) );
-        aurore.setColorAt( 0.38, QColor( 0, 0, 0 ) );
-        aurore.setColorAt( 0.62, QColor( 46, 12, 66 ) );
-        aurore.setColorAt( 0.80, QColor( 0, 16, 30 ) );
-        aurore.setColorAt( 1.00, QColor( 0, 0, 0 ) );
-        pa.fillRect( lune.rect(), aurore );
-    }
-    QImage luneOmbree = lune;
-    {
-        QPainter pl( &luneOmbree );
-        const QPointF direction( 0.80, 0.60 );      // la lune est en haut à gauche
-        for ( const Occulteur & o : m_occulteurs )
-            dessinerOmbre( pl, o, QPointF( 0, 0 ), direction, 1.15, 0.6 );
+        if ( lum.rayon < 1.0 )
+            continue;
+        const qreal r = lum.rayon;
+        const int x0 = qMax( 0, int( std::floor( lum.centre.x() - r ) ) ), x1 = qMin( L - 1, int( std::ceil( lum.centre.x() + r ) ) );
+        const int y0 = qMax( 0, int( std::floor( lum.centre.y() - r ) ) ), y1 = qMin( H - 1, int( std::ceil( lum.centre.y() + r ) ) );
+        if ( x1 < x0 || y1 < y0 )
+            continue;
+
+        // silhouettes des ombres portées par cette lumière
+        const bool avecOmbres = ( r >= 20.0 );
+        QImage ombres;
+        if ( avecOmbres )
+        {
+            ombres = QImage( x1 - x0 + 1, y1 - y0 + 1, format );
+            ombres.fill( Qt::transparent );
+            QPainter po( &ombres );
+            for ( int k = 0; k < m_occulteurs.size(); ++k )
+            {
+                if ( k == lum.proprietaire )
+                    continue;
+                const Occulteur & o = m_occulteurs[k];
+                const QPointF d = o.pieds - QPointF( 0, 3 ) - lum.centre;
+                const qreal distance = std::sqrt( d.x() * d.x() + d.y() * d.y() );
+                if ( distance < 3.0 || distance > r + 4 )
+                    continue;
+                // plus l'objet est loin de la lumière, plus son ombre est longue
+                const qreal etirement = qBound( 0.7, 0.55 + distance / 22.0, 2.6 );
+                dessinerOmbre( po, o, QPointF( x0, y0 ), d / distance, etirement, 1.0 );
+            }
+        }
+
+        const qreal hauteurLampe = 5.0 + r * 0.16;      // la lumière est un peu au-dessus du sol
+        const qreal rouge = lum.couleur.red(), vert = lum.couleur.green(), bleu = lum.couleur.blue();
+        for ( int y = y0; y <= y1; ++y )
+        {
+            const QRgb * ligneMasque = reinterpret_cast<const QRgb *>( masque.constScanLine( y ) );
+            const QRgb * ligneOmbre = avecOmbres ? reinterpret_cast<const QRgb *>( ombres.constScanLine( y - y0 ) ) : nullptr;
+            for ( int x = x0; x <= x1; ++x )
+            {
+                const qreal dx = lum.centre.x() - ( x + 0.5 ), dy = lum.centre.y() - ( y + 0.5 );
+                const qreal distance2 = dx * dx + dy * dy;
+                if ( distance2 >= r * r )
+                    continue;
+                const qreal proche = 1.0 - std::sqrt( distance2 ) / r;
+                qreal force = proche * std::sqrt( proche ) * 1.45;       // s'affaiblit avec la distance
+
+                const int i = ( y * L + x ) * 3;
+                if ( qAlpha( ligneMasque[x] ) == 0 )
+                {
+                    // relief : la neige tournée vers la lampe est plus éclairée
+                    const qreal oriente = ( m_normales[i] * dx + m_normales[i + 1] * dy + m_normales[i + 2] * hauteurLampe )
+                            / std::sqrt( distance2 + hauteurLampe * hauteurLampe );
+                    force *= qBound( 0.0, 0.35 + oriente * 1.1, 1.5 );
+                    if ( ligneOmbre && qAlpha( ligneOmbre[x - x0] ) > 0 )
+                        force *= 0.10;
+                }
+                else
+                {
+                    // un personnage reçoit une lumière plus blanche et jamais trop forte : il reste lisible
+                    force = qMin( force, 0.5 );
+                    cumul[i]     += float( ( rouge + 255 ) * 0.5 * force );
+                    cumul[i + 1] += float( ( vert + 255 ) * 0.5 * force );
+                    cumul[i + 2] += float( ( bleu + 255 ) * 0.5 * force );
+                    continue;
+                }
+                cumul[i]     += float( rouge * force );
+                cumul[i + 1] += float( vert * force );
+                cumul[i + 2] += float( bleu * force );
+            }
+        }
     }
 
+    // 3. passage en image, avec des paliers nets (aspect "pixel art")
+    QImage carte( L, H, format );
+    for ( int y = 0; y < H; ++y )
     {
-        QPainter po( &ombree ), pd( &directe );
-        po.setCompositionMode( QPainter::CompositionMode_Plus );
-        pd.setCompositionMode( QPainter::CompositionMode_Plus );
-        po.drawImage( 0, 0, luneOmbree );
-        pd.drawImage( 0, 0, lune );
-        pd.fillRect( directe.rect(), QColor( 62, 58, 56 ) );   // les personnages restent bien lisibles
-
-        // les objets eux-mêmes reçoivent la lumière directe (pas l'ombre du sol)
-        pd.setCompositionMode( QPainter::CompositionMode_DestinationIn );
-        pd.drawImage( 0, 0, masque );
-        po.setCompositionMode( QPainter::CompositionMode_SourceOver );
-        pd.end();
-        po.drawImage( 0, 0, directe );
+        QRgb * ligne = reinterpret_cast<QRgb *>( carte.scanLine( y ) );
+        for ( int x = 0; x < L; ++x )
+        {
+            const int i = ( y * L + x ) * 3;
+            int canaux[3];
+            for ( int k = 0; k < 3; ++k )
+                canaux[k] = qMin( 255, ( int( cumul[i + k] ) / PALIER ) * PALIER + PALIER / 2 );
+            ligne[x] = qRgb( canaux[0], canaux[1], canaux[2] );
+        }
     }
-    return ombree;
+    return carte;
 }
 
 /** -----------------------------------------------------------
@@ -977,7 +1159,7 @@ void Rendu::aberration( QImage & image )
         std::copy( ligne, ligne + w, copie.begin() );
         for ( int x = 0; x < w; ++x )
         {
-            const int k = ( x - w / 2 ) * 4 / ( w / 2 );
+            const int k = ( x - w / 2 ) * 3 / ( w / 2 );
             if ( k == 0 )
                 continue;
             const int xr = qBound( 0, x - k, w - 1 ), xb = qBound( 0, x + k, w - 1 );
@@ -1087,12 +1269,39 @@ QImage Rendu::rendre( const Niveau & niveau, EtatPartie etat, int numeroNiveau )
         p.drawImage( 0, 0, carte );
         p.setCompositionMode( QPainter::CompositionMode_Plus );
         p.drawImage( 0, 0, lum );       // les pixels lumineux ne sont pas assombris
+
+        // brume : des nappes de brouillard dérivent et accrochent la lumière des lanternes
+        QImage brume( L, H, format );
+        const qreal derive = m_image * 0.22;
+        for ( int y = 0; y < H; ++y )
+        {
+            QRgb * ligneBrume = reinterpret_cast<QRgb *>( brume.scanLine( y ) );
+            const QRgb * ligneMasque = reinterpret_cast<const QRgb *>( masque.constScanLine( y ) );
+            const QRgb * ligneCarte = reinterpret_cast<const QRgb *>( carte.constScanLine( y ) );
+            for ( int x = 0; x < L; ++x )
+            {
+                qreal densite = bruit( x * 0.5 + derive, y * 0.5 + derive * 0.3 )
+                              * bruit( x * 0.85 - derive * 0.7 + 17, y * 0.85 + 31 );
+                densite = qMin( 0.42, densite * densite * 2.0 );
+                if ( qAlpha( ligneMasque[x] ) > 0 )
+                    densite *= 0.25;        // la brume passe surtout derrière les personnages
+                const QRgb e = ligneCarte[x];
+                ligneBrume[x] = qRgb( int( qRed( e ) * densite ), int( qGreen( e ) * densite ), int( qBlue( e ) * densite ) );
+            }
+        }
+        p.drawImage( 0, 0, brume );
         p.setCompositionMode( QPainter::CompositionMode_SourceOver );
 
         // 3. neige : chaque flocon prend la couleur de la lumière qu'il traverse
         for ( const Flocon & f : m_flocons )
         {
             const int x = qBound( 0, int( f.position.x() ), L - 1 ), y = qBound( 0, int( f.position.y() ), H - 1 );
+            if ( f.taille == 3 )        // gros flocon flou, tout près de l'écran
+            {
+                p.fillRect( x, y - 1, 1, 3, QColor( 225, 235, 255, 70 ) );
+                p.fillRect( x - 1, y, 3, 1, QColor( 225, 235, 255, 70 ) );
+                continue;
+            }
             const QRgb e = carte.pixel( x, y );
             const QColor c( qMin( 255, 70 + qRed( e ) ), qMin( 255, 80 + qGreen( e ) ), qMin( 255, 95 + qBlue( e ) ),
                             f.taille > 1 ? 235 : 185 );
@@ -1206,7 +1415,7 @@ QImage Rendu::rendre( const Niveau & niveau, EtatPartie etat, int numeroNiveau )
 
     e.begin( &ecran );
     for ( int y = ECHELLE - 1; y < HE; y += ECHELLE )        // lignes de balayage (effet écran)
-        e.fillRect( 0, y, LE, 1, QColor( 0, 0, 0, 50 ) );
+        e.fillRect( 0, y, LE, 1, QColor( 0, 0, 0, 30 ) );
 
     QRadialGradient vignette( LE / 2.0, HE / 2.0, LE * 0.70 );
     vignette.setColorAt( 0.5, QColor( 0, 0, 0, 0 ) );
