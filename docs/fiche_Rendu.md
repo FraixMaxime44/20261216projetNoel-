@@ -127,6 +127,54 @@ QImage Rendu::rendre( const Niveau & niveau, EtatPartie etat, ... )
    c'est le halo (bloom). Dans le vrai code il y a trois halos de tailles différentes.
 6. **`return ecran;`** : l'image terminée est renvoyée à `MainWindow::animer()`, qui la met dans le `QLabel`.
 
+## `dessinerScene()` en détail (`rendu.cpp`, ligne 912)
+
+```cpp
+void Rendu::dessinerScene( QPainter & p, QPainter & l, QPainter & m,
+                           QVector<Lumiere> & lumieres, const Niveau & niveau, EtatPartie etat )
+```
+
+- Elle reçoit les **3 pinceaux** (`p` couleurs, `l` ce qui brille, `m` silhouettes), la **liste des lumières**
+  à remplir (passée par référence `&` pour pouvoir la modifier) et le **niveau en lecture seule**.
+- Elle dessine **du fond vers l'avant**, comme un peintre : d'abord le décor, puis les personnages par-dessus.
+  Le Père Noël est dessiné en dernier, donc il est toujours visible.
+- Elle **ne calcule pas** la lumière : elle note seulement où sont les lampes. C'est `eclairage()` qui calcule ensuite.
+
+Dans l'ordre :
+
+1. **La neige** : `p.drawImage( 0, 0, m_fond );` colle l'image de neige préparée une seule fois.
+2. **Les traces de pas** : deux petits creux par case quittée. Plus une trace est vieille, plus elle est
+   transparente : elle disparaît en 3 secondes environ.
+3. **La neige qui scintille** : quelques pixels blancs s'allument un instant. Ils sont aussi dessinés avec `l`,
+   donc ils brillent.
+4. **Les sapins et le traîneau** : une double boucle parcourt la grille (10 lignes × 15 colonnes) et demande
+   `niveau.typeCase( c )`.
+   - `SAPIN` : le sapin, 8 ampoules de guirlande qui clignotent, et 2 lumières.
+   - `TRAINEAU` : le traîneau, les cadeaux déjà déposés empilés dessus, un anneau doré qui s'agrandit
+     quand la hotte n'est pas vide (« reviens déposer ! »), et une lumière orange.
+5. **Les cadeaux** : seulement ceux encore disponibles (`estDisponible()`). Ils flottent d'un pixel et
+   pulsent ; chacun ajoute une lumière de sa couleur.
+6. **Les lutins** : retournés (`miroir`) quand ils vont vers la gauche, ils sautillent. Chacun ajoute une
+   lumière rouge et un **faisceau** (un cône rouge devant lui). Le faisceau est un décor : seul le contact
+   sur la même case fait perdre une vie.
+7. **Les yétis** : tournés vers le Père Noël, avec une lumière bleue.
+8. **Le Père Noël** : il sautille quand il marche. Sur son dos, un petit paquet par cadeau dans la hotte
+   (jusqu'à 3). Dans sa main, la **lanterne** : la plus grande lumière du jeu.
+
+Pour chaque personnage, c'est toujours le même schéma en 2 lignes :
+
+```cpp
+const int id = dessinerSprite( p, l, m, m_lutin, m_affLutins[i], saut, miroir );  // le dessiner sur les 3 images
+lumieres.append( { centre, T * 1.5, QColor( 215, 70, 70 ), id } );                // ajouter sa lumière
+```
+
+- `m_affLutins[i]` : la position **affichée** (qui glisse), pas la vraie case du `Niveau`.
+- Une `Lumiere`, c'est : un centre, un rayon, une couleur, et son propriétaire (`id`), pour qu'un objet
+  ne fasse pas d'ombre avec sa propre lampe.
+- `T` vaut 16 (taille d'une case en pixels) : `colonne * T` transforme une case en pixels.
+- Les animations (pulsation, clignotement, sautillement) utilisent `m_image`, le compteur d'images :
+  `std::sin( m_image * 0.08 )` monte et descend doucement entre -1 et 1, ce qui fait « respirer » les lumières.
+
 ## Qui appelle `Rendu` ? (un appel depuis un autre objet)
 
 La fenêtre. `MainWindow` possède un objet `Rendu m_rendu` et un `QTimer` réglé sur 16 ms :
