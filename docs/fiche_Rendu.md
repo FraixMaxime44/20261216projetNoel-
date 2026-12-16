@@ -1,6 +1,6 @@
 # Fiche de révision : la classe `Rendu`
 
-Fichiers : `TPNoël/rendu.h` et `TPNoël/rendu.cpp`. À lire avant l'oral : c'est la Partie 3 du diaporama (diapos 7 à 10).
+Fichiers : `TPNoël/rendu.h` et `TPNoël/rendu.cpp`. À lire avant l'oral : c'est la Partie 3 du diaporama (diapos 7 à 11).
 
 ## En une phrase
 
@@ -51,25 +51,81 @@ private:
 4. **Les effets** : `m_particules` (étincelles), `m_flocons` (neige qui tombe), `m_image` (compte les images,
    sert aux animations).
 
-## Le constructeur `Rendu::Rendu()`
+## Le constructeur `Rendu::Rendu()` (diapo 9), ligne par ligne
 
-Il prépare tout **une seule fois** : il transforme le texte de `sprites.h` en images
-(`construireSprite`) et il place les flocons au hasard. Ensuite il n'y a plus rien à préparer.
+```cpp
+Rendu::Rendu()
+    : m_fondValide( false ),
+      m_image( 0 ),
+      m_alea( 2024 )      // ...
+{
+    m_pereNoel = construireSprite( Sprites::PERE_NOEL );
+    ...
+    for ( int i = 0; i < NB_FLOCONS; ++i ) { ... m_flocons.append( f ); }
+}
+```
 
-## La méthode la plus intéressante : `rendre()`
+- **`Rendu::Rendu()`** : le constructeur. Même nom que la classe, pas de type de retour.
+  Il est appelé **une seule fois**, tout seul, quand `MainWindow` est créée (elle a un attribut `Rendu m_rendu`).
+- **Ce qui suit les deux-points** (`: m_fondValide( false ), m_image( 0 ), ...`) : la **liste d'initialisation**.
+  Elle donne une valeur de départ aux attributs, avant d'entrer dans les `{ }`.
+  - `m_fondValide( false )` : « la neige du fond n'est pas encore calculée » → elle le sera au premier appel de `rendre()`.
+  - `m_image( 0 )` : le compteur d'images part de 0.
+  - `m_alea( 2024 )` : le générateur de nombres au hasard. 2024 est sa « graine » : la neige démarre toujours pareil.
+- **`m_pereNoel = construireSprite( Sprites::PERE_NOEL );`** : dans `sprites.h`, le Père Noël est écrit avec
+  16 lignes de 16 lettres. Une lettre = un pixel (`R` rouge, `W` blanc, `S` peau, `.` transparent).
+  `construireSprite` lit les lettres une par une et colorie une image de 16 × 16 pixels. Pareil pour le lutin,
+  le sapin, le traîneau.
+- **La boucle `for`** : elle tourne 90 fois (`NB_FLOCONS = 90`). À chaque tour, elle crée un `Flocon f`, lui donne
+  une position au hasard dans l'image (240 × 160 pixels), puis le range dans le tableau `m_flocons` avec `append`.
+- **Les `// ...`** cachent d'autres préparations du même genre : le yéti, 9 gros flocons, la brume, les lignes
+  « vieil écran ».
+- **Pourquoi dans le constructeur ?** Ces dessins ne changent jamais. On les fabrique une fois au lancement,
+  au lieu de 60 fois par seconde.
 
-Appelée 60 fois par seconde. Elle fait toujours les 4 mêmes étapes :
+## La méthode la plus intéressante : `rendre()` (diapo 10), ligne par ligne
 
-1. **Le dessin** (`dessinerScene`) : la neige, les sapins, le traîneau, les cadeaux, les lutins, le Père Noël.
-   En même temps, elle note la liste des lumières (lanternes, cadeaux qui brillent).
-2. **La lumière** (`eclairage`) : pour chaque pixel, on additionne la lumière de la lune et de chaque
-   lanterne. Derrière un objet, on met de l'ombre.
-3. **Le mélange** : dessin × lumière. Là où la lumière est sombre, le dessin devient sombre : c'est la nuit.
-4. **L'agrandissement et le halo** : l'image (240 × 160) est agrandie 3 fois (720 × 480), sans flou pour
-   garder les gros pixels, puis on ajoute le halo.
+```cpp
+QImage Rendu::rendre( const Niveau & niveau, EtatPartie etat, ... )
+{
+    detecterEvenements( niveau, etat );                     // 1
+    if ( etat != EN_PAUSE )
+        animer( niveau, etat );                             // 2
+    QPainter p( &base ), l( &lum ), m( &masque );           // 3
+    dessinerScene( p, l, m, lumieres, niveau, etat );
+    const QImage carte = eclairage( lumieres, masque );     // 4
+    p.setCompositionMode( QPainter::CompositionMode_Multiply );
+    p.drawImage( 0, 0, carte );
+    e.drawImage( zone, base );                              // 5
+    e.drawImage( zone, halo1 );
+    return ecran;                                           // 6
+}
+```
 
-Avant ces étapes, `detecterEvenements` compare le niveau avec l'image d'avant : si un cadeau vient
-d'être ramassé ou une vie perdue, elle lance une animation (étincelles, texte « +1 », secousse).
+- **La signature** : `rendre` renvoie une `QImage` (l'image à afficher). Elle reçoit le niveau en
+  `const Niveau &` : une référence (pas de copie) et `const` (lecture seule). `etat` dit si la partie est en cours,
+  en pause, gagnée ou perdue.
+1. **`detecterEvenements`** : compare le niveau avec celui de l'image d'avant (Rendu garde les anciennes valeurs :
+   vies, hotte, déposés...). Une vie en moins → flash rouge, secousse, texte « -1 VIE ». Un cadeau ramassé →
+   étincelles et « +1 ».
+2. **`if ( etat != EN_PAUSE ) animer(...)`** : fait avancer les animations d'un cran (la neige tombe, le Père Noël
+   affiché glisse vers sa vraie case, les étincelles bougent). En pause on ne l'appelle pas : tout reste figé,
+   mais l'image est quand même affichée (avec le mot PAUSE).
+3. **`QPainter p( &base ), l( &lum ), m( &masque );`** : un `QPainter` est l'objet de Qt qui dessine sur une image
+   (rectangles, images, texte). On a trois images vides de 240 × 160 et un « pinceau » pour chacune :
+   `base` = les couleurs, `lum` = ce qui brille, `masque` = où sont les personnages.
+   **`dessinerScene(...)`** dessine tout le terrain sur les trois images en même temps, et remplit la liste
+   `lumieres` (lanterne du Père Noël, cadeaux, lutins...).
+4. **`eclairage(...)`** calcule la **carte de lumière** : pour chaque pixel, combien il est éclairé
+   (bleu foncé loin de tout = clair de lune, jaune près d'une lanterne, noir dans les ombres).
+   **`CompositionMode_Multiply`** : au lieu de recouvrir le dessin, on **multiplie** chaque pixel du dessin par
+   celui de la carte. Blanc × bleu foncé = bleu foncé ; blanc × jaune = jaune ; n'importe quoi × noir = noir.
+   C'est ce qui fait la nuit.
+5. **`e.drawImage( zone, base );`** : `e` dessine sur `ecran`, la grande image de 720 × 480. Dessiner l'image
+   240 × 160 dans un rectangle 3 fois plus grand l'étire ; sans lissage, chaque pixel devient un carré 3 × 3 :
+   ce sont les « gros pixels ». **`halo1`** est une copie floutée de `lum` (ce qui brille), ajoutée par-dessus :
+   c'est le halo (bloom). Dans le vrai code il y a trois halos de tailles différentes.
+6. **`return ecran;`** : l'image terminée est renvoyée à `MainWindow::animer()`, qui la met dans le `QLabel`.
 
 ## Qui appelle `Rendu` ? (un appel depuis un autre objet)
 
@@ -97,6 +153,13 @@ Chaîne : `QTimer` → `MainWindow::animer()` → `Rendu::rendre()` → l'image 
 - **Pourquoi en pause rien ne bouge ?** `rendre()` n'appelle pas `animer()` quand l'état est `EN_PAUSE`.
 - **Comment savez-vous que ça tient 60 images/s ?** Mesuré : environ 11 ms par image sur notre PC
   (il faut moins de 16 ms). Si le PC est trop lent, la fenêtre passe toute seule à 30 images/s.
+- **C'est quoi la liste d'initialisation ?** Ce qui suit les deux-points du constructeur : on donne une valeur
+  aux attributs avant d'entrer dans les `{ }`.
+- **Pourquoi `construireSprite` est `static` ?** Elle n'utilise aucun attribut de l'objet : elle transforme
+  seulement du texte en image.
+- **C'est quoi un `QPainter` ?** L'objet de Qt qui dessine sur une image (ou sur un widget).
+- **Que fait `Multiply` ?** Il multiplie le dessin par la lumière : là où la lumière est sombre, le dessin
+  devient sombre.
 
 ## Ce qu'il faut dire honnêtement
 
