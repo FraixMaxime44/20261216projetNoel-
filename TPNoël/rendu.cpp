@@ -2,7 +2,7 @@
  * \file rendu.cpp
  * \brief Fichier d'implémentation de la classe Rendu.
  *
- * Étapes d'une image (30 par seconde) :
+ * Étapes d'une image (60 par seconde) :
  *  1. dessin "pixel art" sur une petite image 240 x 160 (couleurs + pixels lumineux) ;
  *  2. éclairage de nuit : l'image est multipliée par une carte de lumière
  *     (clair de lune + aurore boréale + lanternes, étoiles, cadeaux, lutins) ;
@@ -58,6 +58,7 @@ namespace
             case 'Y' : lumiere = 0.55; return QColor( 255, 206, 72 );
             case 'E' : lumiere = 1.0;  return QColor( 255, 60, 60 );
             case 'L' : lumiere = 1.0;  return QColor( 255, 236, 150 );
+            case 'I' : lumiere = 1.0;  return QColor( 110, 225, 255 );
             case 'C' : lumiere = 0.35; return principale;
             case 'c' : return principale.darker( 160 );
         }
@@ -95,12 +96,20 @@ Rendu::Rendu()
       m_flash( 0 ),
       m_premier( true ),
       m_viesPrec( 0 ), m_hottePrec( 0 ), m_deposesPrec( 0 ), m_pasPrec( 0 ), m_disponiblesPrec( 0 ),
-      m_alea( 2024 )
+      m_alea( 2024 ),
+      m_allumage( 0 ),
+      m_appels( 0 ),
+      m_demi( false ),
+      m_victoire( false ),
+      m_versionFond( -1 ),
+      m_versionVue( -1 ),
+      m_doublePas( false )
 {
     m_pereNoel = construireSprite( Sprites::PERE_NOEL );
     m_lutin = construireSprite( Sprites::LUTIN );
     m_sapin = construireSprite( Sprites::SAPIN );
     m_traineau = construireSprite( Sprites::TRAINEAU );
+    m_yeti = construireSprite( Sprites::YETI );
 
     for ( int i = 0; i < NB_FLOCONS; ++i )
     {
@@ -121,6 +130,18 @@ Rendu::Rendu()
         m_flocons.append( f );
     }
     construireBruit();
+
+    // voile "vieil écran" : lignes de balayage et coins assombris (calculé une fois)
+    m_voile = QImage( largeur(), hauteur(), QImage::Format_ARGB32_Premultiplied );
+    m_voile.fill( Qt::transparent );
+    QPainter v( &m_voile );
+    for ( int y = ECHELLE - 1; y < hauteur(); y += ECHELLE )
+        v.fillRect( 0, y, largeur(), 1, QColor( 0, 0, 0, 30 ) );
+    QRadialGradient vignette( largeur() / 2.0, hauteur() / 2.0, largeur() * 0.70 );
+    vignette.setColorAt( 0.5, QColor( 0, 0, 0, 0 ) );
+    vignette.setColorAt( 1.0, QColor( 0, 0, 10, 200 ) );
+    v.fillRect( m_voile.rect(), vignette );
+    v.end();
 }
 
 /** -----------------------------------------------------------
@@ -293,6 +314,15 @@ QImage Rendu::rendreTableau( const Niveau & niveau, int numeroNiveau ) const
         e.fillRect( 0, y, ecran.width(), 1, QColor( 0, 0, 0, 40 ) );
     e.end();
     return ecran;
+}
+
+/** -----------------------------------------------------------
+    * \Brief Sur un ordinateur lent, la fenêtre demande deux pas d'animation par
+    *        image : le jeu s'affiche alors à 30 images/s, à la même vitesse.
+*/
+void Rendu::setDoublePas( bool doublePas )
+{
+    m_doublePas = doublePas;
 }
 
 /** -----------------------------------------------------------
@@ -551,6 +581,7 @@ void Rendu::construireFond( const Niveau & niveau )
 
     m_fondValide = true;
     m_fondAvecSapins = niveau.sapinsActifs();
+    m_versionFond = niveau.version();
 }
 
 /** -----------------------------------------------------------
@@ -591,6 +622,7 @@ void Rendu::detecterEvenements( const Niveau & niveau, EtatPartie etat )
     const qreal T = TAILLE_SPRITE;
 
     const bool nouvellePartie = m_premier
+            || niveau.version() != m_versionVue
             || joueur.vies() > m_viesPrec
             || niveau.nbDeposes() < m_deposesPrec
             || joueur.nbPas() < m_pasPrec
@@ -604,7 +636,9 @@ void Rendu::detecterEvenements( const Niveau & niveau, EtatPartie etat )
         m_textes.clear();
         m_onde = 0;
         m_extinction = 0;
-        m_apparition = 24;
+        m_apparition = 12;
+        m_allumage = 0;
+        m_anglesLutins.clear();
         m_pleineSignalee = false;
         m_joueurPrec = joueur.position();
         if ( m_numeroNiveau > 1 )
@@ -620,6 +654,10 @@ void Rendu::detecterEvenements( const Niveau & niveau, EtatPartie etat )
         m_affCadeaux.clear();
         for ( const Cadeau & c : niveau.cadeaux() )
             m_affCadeaux.append( QPointF( c.position() ) );
+        m_affYetis.clear();
+        for ( const Yeti & y : niveau.yetis() )
+            m_affYetis.append( QPointF( y.position() ) );
+        m_versionVue = niveau.version();
     }
     else
     {
@@ -659,6 +697,17 @@ void Rendu::detecterEvenements( const Niveau & niveau, EtatPartie etat )
                 m_traces.append( t );
                 if ( m_traces.size() > 90 )
                     m_traces.remove( 0 );
+
+                // un petit nuage de neige soulevé par le pas
+                for ( int k = 0; k < 5; ++k )
+                {
+                    Particule neige;
+                    neige.position = ( QPointF( t.caseGrille ) + QPointF( hasard( 0.3, 0.7 ), 0.9 ) ) * T;
+                    neige.vitesse = QPointF( hasard( -0.5, 0.5 ) - d.x() * 0.4, hasard( -0.7, -0.2 ) - d.y() * 0.3 );
+                    neige.couleur = QColor( 225, 235, 255 );
+                    neige.vie = int( hasard( 10, 20 ) );
+                    m_particules.append( neige );
+                }
             }
             m_joueurPrec = joueur.position();
         }
@@ -683,11 +732,16 @@ void Rendu::detecterEvenements( const Niveau & niveau, EtatPartie etat )
 }
 
 /** -----------------------------------------------------------
-    * \Brief Avance les animations d'une image (glissements, particules, neige).
+    * \Brief Avance les animations. Appelée 60 fois par seconde : les glissements,
+    *        la neige et les particules avancent d'un demi-pas à chaque appel
+    *        (mouvement très fluide) ; les compteurs n'avancent qu'un appel sur
+    *        deux (m_demi), donc 30 fois par seconde.
 */
 void Rendu::animer( const Niveau & niveau, EtatPartie etat )
 {
-    m_image++;
+    m_demi = ! m_demi;
+    m_victoire = ( etat == GAGNEE );
+    const qreal PI = 3.14159265358979;
 
     // les personnages glissent vers leur case (téléportation si trop loin)
     auto glisser = []( QPointF & affiche, const QPointF & cible )
@@ -696,7 +750,7 @@ void Rendu::animer( const Niveau & niveau, EtatPartie etat )
         if ( std::abs( d.x() ) + std::abs( d.y() ) > 1.6 )
             affiche = cible;
         else
-            affiche += d * 0.35;
+            affiche += d * 0.2;
     };
 
     const QPointF cibleJoueur( niveau.joueur().position() );
@@ -704,34 +758,67 @@ void Rendu::animer( const Niveau & niveau, EtatPartie etat )
     else if ( cibleJoueur.x() > m_affJoueur.x() + 0.01 ) m_joueurVersGauche = false;
     glisser( m_affJoueur, cibleJoueur );
 
-    for ( int i = 0; i < m_affLutins.size() && i < niveau.lutins().size(); ++i )
-        glisser( m_affLutins[i], QPointF( niveau.lutins()[i].position() ) );
+    const QVector<Lutin> & lutins = niveau.lutins();
+    for ( int i = 0; i < m_affLutins.size() && i < lutins.size(); ++i )
+        glisser( m_affLutins[i], QPointF( lutins[i].position() ) );
     for ( int i = 0; i < m_affCadeaux.size() && i < niveau.cadeaux().size(); ++i )
         glisser( m_affCadeaux[i], QPointF( niveau.cadeaux()[i].position() ) );
 
-    // particules : vitesse, gravité, frottement
+    for ( int i = 0; i < m_affYetis.size() && i < niveau.yetis().size(); ++i )
+        glisser( m_affYetis[i], QPointF( niveau.yetis()[i].position() ) );
+
+    // le faisceau de chaque lutin pivote en douceur quand il fait demi-tour
+    for ( int i = 0; i < lutins.size(); ++i )
+    {
+        const qreal cible = lutins[i].estHorizontal() ? ( lutins[i].sens() > 0 ? 0.0 : PI )
+                                                      : ( lutins[i].sens() > 0 ? PI / 2 : -PI / 2 );
+        if ( i >= m_anglesLutins.size() )
+            m_anglesLutins.append( cible );
+        qreal ecart = cible - m_anglesLutins[i];
+        while ( ecart > PI ) ecart -= 2 * PI;
+        while ( ecart < -PI ) ecart += 2 * PI;
+        m_anglesLutins[i] += ecart * 0.10;
+    }
+
+    // particules : un demi-pas à chaque appel ; gravité et frottement un appel sur deux
     for ( int i = m_particules.size() - 1; i >= 0; --i )
     {
         Particule & p = m_particules[i];
-        p.position += p.vitesse;
-        p.vitesse.setY( p.vitesse.y() + 0.04 );
-        p.vitesse *= 0.95;
-        if ( --p.vie <= 0 )
-            m_particules.remove( i );
+        p.position += p.vitesse * 0.5;
+        if ( m_demi )
+        {
+            p.vitesse.setY( p.vitesse.y() + 0.04 );
+            p.vitesse *= 0.95;
+            if ( --p.vie <= 0 )
+                m_particules.remove( i );
+        }
     }
 
-    // neige
+    // neige (avec des rafales de vent)
     for ( Flocon & f : m_flocons )
     {
-        f.position.ry() += f.vitesse;
-        f.position.rx() += std::sin( f.phase + f.position.y() * 0.06 ) * 0.25
-                + ( 0.18 + 0.22 * std::sin( m_image * 0.011 ) ) * f.vitesse;      // rafales de vent
+        f.position.ry() += f.vitesse * 0.5;
+        f.position.rx() += ( std::sin( f.phase + f.position.y() * 0.06 ) * 0.25
+                             + ( 0.18 + 0.22 * std::sin( m_image * 0.011 ) ) * f.vitesse ) * 0.5;
         if ( f.position.y() > H + 2 )
             f.position = QPointF( hasard( 0, L ), -2 );
         if ( f.position.x() < 0 ) f.position.rx() += L;
         if ( f.position.x() >= L ) f.position.rx() -= L;
     }
 
+    for ( int i = m_textes.size() - 1; i >= 0; --i )
+    {
+        m_textes[i].position.ry() -= 0.175;
+        if ( m_demi && --m_textes[i].vie <= 0 )
+            m_textes.remove( i );
+    }
+
+    if ( ! m_demi )
+        return;
+
+    // ---- la suite n'avance que 30 fois par seconde
+    m_image++;
+    if ( m_allumage < 1000 ) m_allumage++;
     if ( m_tremblement > 0 ) m_tremblement--;
     if ( m_flash > 0 ) m_flash--;
     if ( m_apparition > 0 ) m_apparition--;
@@ -744,11 +831,19 @@ void Rendu::animer( const Niveau & niveau, EtatPartie etat )
     for ( int i = m_traces.size() - 1; i >= 0; --i )
         if ( ++m_traces[i].age > 100 )    // environ 3 secondes
             m_traces.remove( i );
-    for ( int i = m_textes.size() - 1; i >= 0; --i )
+
+    // les cadeaux laissent échapper de petites étincelles de leur couleur
+    const QVector<Cadeau> & cadeaux = niveau.cadeaux();
+    for ( int i = 0; i < cadeaux.size() && i < m_affCadeaux.size(); ++i )
     {
-        m_textes[i].position.ry() -= 0.35;
-        if ( --m_textes[i].vie <= 0 )
-            m_textes.remove( i );
+        if ( ! cadeaux[i].estDisponible() || hasard( 0, 1 ) > 0.07 )
+            continue;
+        Particule etincelle;
+        etincelle.position = ( m_affCadeaux[i] + QPointF( hasard( 0.2, 0.8 ), hasard( 0.3, 0.7 ) ) ) * TAILLE_SPRITE;
+        etincelle.vitesse = QPointF( hasard( -0.15, 0.15 ), hasard( -0.75, -0.4 ) );
+        etincelle.couleur = cadeaux[i].couleur().lighter( 150 );
+        etincelle.vie = int( hasard( 14, 26 ) );
+        m_particules.append( etincelle );
     }
 
     // feu d'artifice de victoire
@@ -935,7 +1030,28 @@ void Rendu::dessinerScene( QPainter & p, QPainter & l, QPainter & m, QVector<Lum
         const bool miroir = lutins[i].estHorizontal() && lutins[i].sens() < 0;
         const int saut = ( ( m_image / 5 + i ) % 2 ) ? -1 : 0;
         const int id = dessinerSprite( p, l, m, m_lutin, m_affLutins[i], saut, miroir );
-        lumieres.append( { ( m_affLutins[i] + QPointF( 0.5, 0.45 ) ) * T, T * 1.7, QColor( 215, 70, 70 ), id } );
+        const QPointF centre = ( m_affLutins[i] + QPointF( 0.5, 0.45 ) ) * T;
+        lumieres.append( { centre, T * 1.5, QColor( 215, 70, 70 ), id } );
+
+        // sa lanterne rouge : un faisceau qui balaie le chemin devant lui
+        // (décor uniquement : seul le contact sur la même case fait perdre une vie)
+        if ( i < m_anglesLutins.size() )
+        {
+            Lumiere faisceau( centre, T * 5.5, QColor( 255, 64, 48 ), id );
+            faisceau.faisceau = true;
+            faisceau.direction = QPointF( std::cos( m_anglesLutins[i] ), std::sin( m_anglesLutins[i] ) );
+            lumieres.append( faisceau );
+        }
+    }
+
+    // yétis (mode infini) : ils poursuivent le Père Noël, yeux de glace lumineux
+    for ( int i = 0; i < m_affYetis.size(); ++i )
+    {
+        const int pas = ( ( m_image / 7 + i ) % 2 ) ? -1 : 0;
+        const bool versGauche = m_affJoueur.x() < m_affYetis[i].x();
+        const int id = dessinerSprite( p, l, m, m_yeti, m_affYetis[i], pas, versGauche, 1.0, 1.2 );
+        const qreal souffle = 0.85 + 0.15 * std::sin( m_image * 0.2 + i );
+        lumieres.append( { ( m_affYetis[i] + QPointF( 0.5, 0.4 ) ) * T, T * 2.2 * souffle, QColor( 80, 190, 255 ), id } );
     }
 
     // Père Noël et sa lanterne
@@ -943,7 +1059,7 @@ void Rendu::dessinerScene( QPainter & p, QPainter & l, QPainter & m, QVector<Lum
     const QPointF cible( joueur.position() );
     const bool bouge = std::abs( cible.x() - m_affJoueur.x() ) + std::abs( cible.y() - m_affJoueur.y() ) > 0.05;
     const int saut = bouge ? ( ( m_image / 3 ) % 2 ? -1 : 0 ) : ( ( m_image / 14 ) % 2 ? -1 : 0 );
-    const int idJoueur = dessinerSprite( p, l, m, m_pereNoel, m_affJoueur, saut, m_joueurVersGauche );
+    dessinerSprite( p, l, m, m_pereNoel, m_affJoueur, saut, m_joueurVersGauche );
 
     // la hotte : un petit paquet par cadeau transporté, sur le dos
     static const QColor paquets[3] = { QColor( 255, 90, 90 ), QColor( 90, 200, 255 ), QColor( 120, 230, 120 ) };
@@ -958,8 +1074,16 @@ void Rendu::dessinerScene( QPainter & p, QPainter & l, QPainter & m, QVector<Lum
     const qreal vacillement = 0.93 + hasard( 0, 0.07 );
     // après une défaite, la lanterne du Père Noël s'éteint doucement
     const qreal extinction = qMax( 0.22, 1.0 - m_extinction / 70.0 );
-    lumieres.append( { ( m_affJoueur + QPointF( 0.5, 0.5 ) ) * T, T * 4.2 * vacillement * extinction,
-                       QColor( 255, 200, 135 ), idJoueur } );
+
+    // la lanterne, tenue à bout de bras du côté où il regarde : comme la lumière
+    // part de sa main, le Père Noël projette lui aussi son ombre, de l'autre côté
+    const int lx = qRound( m_affJoueur.x() * T ) + ( m_joueurVersGauche ? -1 : 15 );
+    const int ly = qRound( m_affJoueur.y() * T ) + 9 + saut;
+    p.fillRect( lx, ly - 1, 2, 1, QColor( 96, 60, 30 ) );
+    const QColor flamme = attenuer( QColor( 255, 236, 150 ), extinction );
+    p.fillRect( lx, ly, 2, 3, flamme );
+    l.fillRect( lx, ly, 2, 3, flamme );
+    lumieres.append( { QPointF( lx + 1, ly + 1.5 ), T * 5.2 * vacillement * extinction, QColor( 255, 196, 120 ), -1 } );
 
     // éclairs des explosions (étincelles, feu d'artifice)
     for ( const Lumiere & eclair : m_eclairs )
@@ -967,6 +1091,18 @@ void Rendu::dessinerScene( QPainter & p, QPainter & l, QPainter & m, QVector<Lum
         Lumiere lum = eclair;
         lum.rayon = eclair.rayon * ( 0.35 + eclair.vie / 18.0 );
         lumieres.append( lum );
+    }
+
+    // au début de la partie, les lumières s'allument en vague depuis le traîneau
+    if ( m_allumage < 80 )
+    {
+        const QPointF depart = ( QPointF( niveau.traineau() ) + QPointF( 0.5, 0.5 ) ) * T;
+        const qreal front = m_allumage * 5.0;
+        for ( Lumiere & lum : lumieres )
+        {
+            const QPointF d = lum.centre - depart;
+            lum.rayon *= qBound( 0.0, ( front - std::sqrt( d.x() * d.x() + d.y() * d.y() ) ) / 30.0, 1.0 );
+        }
     }
 }
 
@@ -989,6 +1125,28 @@ QImage Rendu::eclairage( const QVector<Lumiere> & lumieres, const QImage & masqu
     const QImage::Format format = QImage::Format_ARGB32_Premultiplied;
     QVector<float> cumul( L * H * 3 );
 
+    // contour des personnages : pour chaque pixel du bord, la direction "vers
+    // l'extérieur". Un bord tourné vers une lumière sera plus éclairé (liseré lumineux).
+    QVector<float> bord( L * H * 2, 0.0f );
+    for ( int y = 0; y < H; ++y )
+        for ( int x = 0; x < L; ++x )
+        {
+            if ( qAlpha( masque.pixel( x, y ) ) == 0 )
+                continue;
+            const bool gauche = x == 0 || qAlpha( masque.pixel( x - 1, y ) ) > 0;
+            const bool droite = x == L - 1 || qAlpha( masque.pixel( x + 1, y ) ) > 0;
+            const bool haut = y == 0 || qAlpha( masque.pixel( x, y - 1 ) ) > 0;
+            const bool bas = y == H - 1 || qAlpha( masque.pixel( x, y + 1 ) ) > 0;
+            const float ex = float( gauche ) - float( droite ), ey = float( haut ) - float( bas );
+            const float longueur = std::sqrt( ex * ex + ey * ey );
+            if ( longueur > 0 )
+            {
+                bord[( y * L + x ) * 2] = ex / longueur;
+                bord[( y * L + x ) * 2 + 1] = ey / longueur;
+            }
+        }
+    const qreal aurore = m_victoire ? 2.6 : 1.0;    // l'aurore s'embrase après une victoire
+
     // 1. clair de lune (la lune est en haut à gauche) + aurore boréale
     QImage ombresLune( L, H, format );
     ombresLune.fill( Qt::transparent );
@@ -1009,7 +1167,9 @@ QImage Rendu::eclairage( const QVector<Lumiere> & lumieres, const QImage & masqu
             const qreal verte = 0.5 + 0.5 * onde, violette = 1.0 - verte;
 
             qreal relief = 1.0;
-            qreal bonus = 58.0;         // les personnages restent bien lisibles
+            const int ib = ( y * L + x ) * 2;
+            // les personnages restent bien lisibles, avec un liseré froid côté lune
+            qreal bonus = 50.0 + 40.0 * qMax( 0.0, bord[ib] * -0.74 + bord[ib + 1] * -0.67 );
             if ( qAlpha( ligneMasque[x] ) == 0 )
             {
                 bonus = 0.0;
@@ -1017,9 +1177,9 @@ QImage Rendu::eclairage( const QVector<Lumiere> & lumieres, const QImage & masqu
                 if ( qAlpha( ligneOmbre[x] ) > 0 )
                     relief *= 0.42;
             }
-            cumul[i]     = float( ( 20 + 22 * violette ) * relief + bonus );
-            cumul[i + 1] = float( ( 28 + 34 * verte + 3 * violette ) * relief + bonus );
-            cumul[i + 2] = float( ( 64 + 18 * verte + 30 * violette ) * relief + bonus );
+            cumul[i]     = float( ( 13 + 20 * violette * aurore ) * relief + bonus );
+            cumul[i + 1] = float( ( 19 + ( 30 * verte + 3 * violette ) * aurore ) * relief + bonus );
+            cumul[i + 2] = float( ( 50 + ( 16 * verte + 28 * violette ) * aurore ) * relief + bonus );
         }
     }
 
@@ -1069,8 +1229,18 @@ QImage Rendu::eclairage( const QVector<Lumiere> & lumieres, const QImage & masqu
                 const qreal distance2 = dx * dx + dy * dy;
                 if ( distance2 >= r * r )
                     continue;
-                const qreal proche = 1.0 - std::sqrt( distance2 ) / r;
+                const qreal distance = std::sqrt( distance2 );
+                const qreal proche = 1.0 - distance / r;
                 qreal force = proche * std::sqrt( proche ) * 1.45;       // s'affaiblit avec la distance
+                if ( lum.faisceau )
+                {
+                    // faisceau : seulement les pixels situés devant la lanterne, dans un cône
+                    const qreal alignement = distance < 1.0 ? 1.0
+                            : ( -dx * lum.direction.x() - dy * lum.direction.y() ) / distance;
+                    if ( alignement < 0.82 )
+                        continue;
+                    force = std::sqrt( proche ) * 1.05 * qMin( 1.0, ( alignement - 0.82 ) / 0.10 );
+                }
 
                 const int i = ( y * L + x ) * 3;
                 if ( qAlpha( ligneMasque[x] ) == 0 )
@@ -1085,7 +1255,10 @@ QImage Rendu::eclairage( const QVector<Lumiere> & lumieres, const QImage & masqu
                 else
                 {
                     // un personnage reçoit une lumière plus blanche et jamais trop forte : il reste lisible
-                    force = qMin( force, 0.5 );
+                    // ... et son bord tourné vers la lampe s'illumine (liseré)
+                    const int ib = ( y * L + x ) * 2;
+                    const qreal versLampe = distance < 1.0 ? 0.0 : ( bord[ib] * dx + bord[ib + 1] * dy ) / distance;
+                    force = qMin( force, 0.5 ) * ( 0.65 + 1.6 * qMax( 0.0, versLampe ) );
                     cumul[i]     += float( ( rouge + 255 ) * 0.5 * force );
                     cumul[i + 1] += float( ( vert + 255 ) * 0.5 * force );
                     cumul[i + 2] += float( ( bleu + 255 ) * 0.5 * force );
@@ -1226,7 +1399,8 @@ void Rendu::dessinerMessage( QPainter & p, QPainter & l, EtatPartie etat, const 
 */
 QImage Rendu::rendre( const Niveau & niveau, EtatPartie etat, int numeroNiveau )
 {
-    m_temps++;
+    if ( ++m_appels % 2 == 0 )      // rendre() est appelée 60 fois par seconde
+        m_temps++;
     m_numeroNiveau = numeroNiveau;
 
     // un sprite par cadeau, à sa couleur
@@ -1236,12 +1410,16 @@ QImage Rendu::rendre( const Niveau & niveau, EtatPartie etat, int numeroNiveau )
         for ( const Cadeau & c : niveau.cadeaux() )
             m_spritesCadeaux.append( construireSprite( Sprites::CADEAU, c.couleur() ) );
     }
-    if ( ! m_fondValide || m_fondAvecSapins != niveau.sapinsActifs() )
+    if ( ! m_fondValide || m_fondAvecSapins != niveau.sapinsActifs() || m_versionFond != niveau.version() )
         construireFond( niveau );
 
     detecterEvenements( niveau, etat );
     if ( etat != EN_PAUSE )         // en pause, tout est figé
+    {
         animer( niveau, etat );
+        if ( m_doublePas )
+            animer( niveau, etat );
+    }
 
     const QImage::Format format = QImage::Format_ARGB32_Premultiplied;
     QFont police( "Press Start 2P" );
@@ -1408,19 +1586,13 @@ QImage Rendu::rendre( const Niveau & niveau, EtatPartie etat, int numeroNiveau )
     if ( etat == PERDUE )
         e.fillRect( ecran.rect(), QColor( 50, 0, 10, 90 ) );
     if ( m_apparition > 0 )         // fondu d'ouverture
-        e.fillRect( ecran.rect(), QColor( 0, 0, 8, m_apparition * 10 ) );
+        e.fillRect( ecran.rect(), QColor( 0, 0, 8, m_apparition * 20 ) );
     e.end();
 
     aberration( ecran );
 
     e.begin( &ecran );
-    for ( int y = ECHELLE - 1; y < HE; y += ECHELLE )        // lignes de balayage (effet écran)
-        e.fillRect( 0, y, LE, 1, QColor( 0, 0, 0, 30 ) );
-
-    QRadialGradient vignette( LE / 2.0, HE / 2.0, LE * 0.70 );
-    vignette.setColorAt( 0.5, QColor( 0, 0, 0, 0 ) );
-    vignette.setColorAt( 1.0, QColor( 0, 0, 10, 190 ) );
-    e.fillRect( ecran.rect(), vignette );
+    e.drawImage( 0, 0, m_voile );       // lignes de balayage et coins sombres
     e.end();
 
     return ecran;

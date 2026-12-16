@@ -27,6 +27,7 @@ SOURCES += \
     joueur.cpp \
     cadeau.cpp \
     lutin.cpp \
+    yeti.cpp \
     rendu.cpp \
     son.cpp
 
@@ -39,6 +40,7 @@ HEADERS += \
     joueur.h \
     cadeau.h \
     lutin.h \
+    yeti.h \
     rendu.h \
     son.h \
     sprites.h

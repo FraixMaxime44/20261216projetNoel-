@@ -28,14 +28,21 @@ pause et recommencer.
 
 - Sapins obstacles (case à cocher : sans les sapins, c'est exactement le jeu du sujet).
 - Vitesse des lutins réglable (Facile 0,8 s, Normal 0,5 s, Difficile 0,3 s).
-- Mode infini : après une victoire, niveau suivant avec des lutins 12 % plus rapides.
-- Rendu maison : pixel art 16 × 16, nuit éclairée, ombres portées, aurore boréale, bloom,
-  neige, particules, onde de choc, effet vieil écran, tableau de bord en pixel art.
+- Mode infini (touche N après une victoire) : chaque nouveau niveau est tiré au hasard
+  (sapins, cadeaux, parcours des lutins), les lutins sont 12 % plus rapides et plus nombreux,
+  et un nouvel ennemi apparaît : le **yéti**, qui poursuit le Père Noël (les sapins le bloquent,
+  il ne peut pas entrer dans le traîneau). Le niveau 1 reste toujours le jeu du sujet.
+- Flèche maintenue : un pas toutes les 110 ms au maximum.
+- Rendu maison à 60 images/s : pixel art 16 × 16, nuit éclairée pixel par pixel (neige en relief),
+  ombres portées, lanterne du Père Noël, faisceaux rouges des lutins (décor seulement), aurore
+  boréale, brume, bloom, neige, particules, onde de choc, effet vieil écran, titre et tableau de
+  bord animés en pixel art.
 - Musique et bruitages calculés par le programme (aucun fichier audio ; airs du domaine public).
 
 ## Contenu
 
 - `TPNoël/` : le projet Qt (`tests/` : tests QtTest des règles).
-- `docs/` : diaporama, diagramme de classes (`.puml` + image), captures, croquis initial,
+- `docs/` : diaporama, diagramme de classes (`.puml` + image ; la classe `Yeti`, ajoutée ensuite
+  pour le mode infini, n'y figure pas), captures, croquis initial,
   résultats des essais (`tests.md`), notes sur l'aide de l'IA (`aide_IA.md`).
 - Police « Press Start 2P » (licence OFL, voir `TPNoël/fonts/OFL.txt`).

@@ -11,6 +11,7 @@
 #include "rendu.h"
 #include "son.h"
 
+#include <QElapsedTimer>
 #include <QLabel>
 #include <QMainWindow>
 #include <QTimer>
@@ -70,7 +71,14 @@ private:
 
     void jouerSons();
 
-    /** \brief Timer d'animation de l'affichage (environ 30 images/s). */
+    /** \brief Mesure de la durée d'une image (pour s'adapter à un ordinateur lent). */
+    QElapsedTimer m_chronoImage;
+    double m_dureeImage;
+
+    /** \brief Temps écoulé depuis le dernier pas (limite la vitesse quand une flèche reste appuyée). */
+    QElapsedTimer m_chronoPas;
+
+    /** \brief Timer d'animation de l'affichage (environ 60 images/s). */
     QTimer m_timerAnimation;
 };
 

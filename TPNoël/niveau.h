@@ -10,6 +10,7 @@
 #include "defines.h"
 #include "joueur.h"
 #include "lutin.h"
+#include "yeti.h"
 
 #include <QPoint>
 #include <QVector>
@@ -29,6 +30,9 @@ public:
     Niveau();
 
     void reset();
+    void chargerNiveauInitial();
+    void genererAleatoire( int numeroNiveau );
+    int version() const;
 
     // Interrogation du terrain
     bool estDansTerrain( const QPoint & position ) const;
@@ -55,6 +59,7 @@ public:
     int nbLutins() const;
     const QVector<Cadeau> & cadeaux() const;
     const QVector<Lutin> & lutins() const;
+    const QVector<Yeti> & yetis() const;
 
     // Fonctionnalité personnelle : obstacles (sapins) activables
     void setSapinsActifs( bool actifs );
@@ -65,6 +70,8 @@ public:
 
 private:
     void construireGrille();
+    bool toutEstAccessible() const;
+    void deplacerYetis();
     void verifierContactLutins();
     void verifierRamassage();
     void verifierTraineau();
@@ -84,6 +91,18 @@ private:
 
     /** \brief Les lutins (un horizontal, un vertical). */
     QVector<Lutin> m_lutins;
+
+    /** \brief Les yétis (aucun au niveau 1 ; mode infini seulement). */
+    QVector<Yeti> m_yetis;
+
+    /** \brief Les cases occupées par un sapin. */
+    QVector<QPoint> m_sapins;
+
+    /** \brief Change à chaque nouveau terrain (l'affichage sait qu'il doit se redessiner). */
+    int m_version;
+
+    /** \brief Les yétis n'avancent qu'un tour de lutin sur deux. */
+    int m_tourYeti;
 
     /** \brief Nombre de cadeaux déposés dans le traîneau. */
     int m_nbDeposes;

@@ -3,7 +3,7 @@
 ## Tests automatiques (QtTest)
 
 Projet `TPNoël/tests/TPNoelTests.pro` : les règles sont testées directement sur le modèle
-(`Niveau`, `MoteurDeJeu`), sans fenêtre. Dernier passage : **16 réussis, 0 échec**.
+(`Niveau`, `MoteurDeJeu`), sans fenêtre. Dernier passage : **18 réussis, 0 échec**.
 
 | Essai demandé par le sujet | Test | Résultat |
 |---|---|---|
@@ -17,6 +17,8 @@ Projet `TPNoël/tests/TPNoelTests.pro` : les règles sont testées directement s
 | Contact avec un lutin : -1 vie, retour au traîneau, défaite à 0 vie | `contactLutinEtDefaite`, `contactParLeLutin` | OK |
 | Pause / reprise, recommencer | `pauseEtReprise`, `recommencer` | OK |
 | Ajouts personnels | `sapinsBloquants`, `sapinsDesactivables`, `difficulte` | OK |
+| Mode infini : 200 terrains aléatoires tous jouables, niveau 1 inchangé | `niveauxAleatoires` | OK |
+| Yéti : poursuite, traîneau interdit, contact = -1 vie | `yetiPoursuit` | OK |
 
 (Les 2 tests restants sont `initTestCase` et `cleanupTestCase`.)
 
@@ -25,4 +27,5 @@ Projet `TPNoël/tests/TPNoelTests.pro` : les règles sont testées directement s
 - Lancement du jeu compilé (Qt 5.9, MinGW) : la fenêtre s'ouvre, le jeu démarre, captures dans `docs/captures/`.
 - Pause (Espace et bouton) : tout se fige, le bouton devient « REPRENDRE ».
 - Écrans de victoire et de défaite : affichés, plus rien ne bouge.
+- Le jeu autonome (`Jeu/TPNoel.exe`, avec les DLL Qt) démarre et se ferme proprement sans Qt installé dans le PATH.
 - À refaire par le binôme avant l'oral : une partie complète au clavier, le son, le mode infini (touche N après une victoire).

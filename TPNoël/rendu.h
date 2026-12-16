@@ -35,6 +35,7 @@ public:
 
     QImage rendreTableau( const Niveau & niveau, int numeroNiveau ) const;
 
+    void setDoublePas( bool doublePas );
     void vueSuivante();
     int vue() const;
 
@@ -102,10 +103,12 @@ private:
         QColor couleur;
         int proprietaire;       // numéro de l'occulteur qui porte la lumière (-1 : aucun)
         int vie;                // pour les éclairs des explosions (images restantes)
+        bool faisceau;          // vrai : n'éclaire que dans un cône (lanterne des lutins)
+        QPointF direction;      // direction du faisceau (longueur 1)
 
-        Lumiere() : rayon( 0 ), proprietaire( -1 ), vie( 0 ) {}
+        Lumiere() : rayon( 0 ), proprietaire( -1 ), vie( 0 ), faisceau( false ) {}
         Lumiere( const QPointF & c, qreal r, const QColor & coul, int proprio = -1 )
-            : centre( c ), rayon( r ), couleur( coul ), proprietaire( proprio ), vie( 0 ) {}
+            : centre( c ), rayon( r ), couleur( coul ), proprietaire( proprio ), vie( 0 ), faisceau( false ) {}
     };
 
     static Sprite construireSprite( const char * const lignes[16],
@@ -187,6 +190,26 @@ private:
     int m_viesPrec, m_hottePrec, m_deposesPrec, m_pasPrec, m_disponiblesPrec;
 
     std::mt19937 m_alea;
+
+    /** \brief Lignes de balayage + coins sombres, calculés une seule fois. */
+    QImage m_voile;
+    /** \brief Angle (radians) du faisceau de chaque lutin : il tourne en douceur. */
+    QVector<qreal> m_anglesLutins;
+    /** \brief Images écoulées depuis le début de la partie (les lumières s'allument en vague). */
+    int m_allumage;
+    /** \brief Nombre d'appels à rendre() (60 par seconde). */
+    int m_appels;
+    /** \brief Vrai un appel sur deux : les compteurs avancent 30 fois par seconde. */
+    bool m_demi;
+    bool m_victoire;
+
+    /** \brief Le yéti (mode infini) et ses positions affichées. */
+    Sprite m_yeti;
+    QVector<QPointF> m_affYetis;
+    /** \brief Version du terrain déjà dessinée / déjà vue (voir Niveau::version). */
+    int m_versionFond, m_versionVue;
+    /** \brief Vrai sur un ordinateur lent : deux pas d'animation par image (30 images/s). */
+    bool m_doublePas;
 };
 
 #endif // RENDU_H

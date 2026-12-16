@@ -20,7 +20,8 @@ MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent),
     m_ui(new Ui::MainWindow),
     m_viesPrec(NB_VIES_DEPART), m_hottePrec(0), m_deposesPrec(0), m_pasPrec(0),
-    m_etatPrec(EN_COURS)
+    m_etatPrec(EN_COURS),
+    m_dureeImage(16.0)
 {
     m_ui->setupUi(this);
 
@@ -80,7 +81,8 @@ void MainWindow::demarrer()
     setFocus();
     m_son.demarrer();
     m_moteur.nouvellePartie();
-    m_timerAnimation.start(33);
+    m_timerAnimation.setTimerType(Qt::PreciseTimer);
+    m_timerAnimation.start(16);     // environ 60 images par seconde
 }
 
 /** -----------------------------------------------------------
@@ -89,6 +91,16 @@ void MainWindow::demarrer()
 */
 void MainWindow::keyPressEvent(QKeyEvent *event)
 {
+    // touche maintenue : au plus un pas toutes les 110 ms (sinon le Père Noël traverse
+    // tout le terrain d'un coup) ; un appui normal déplace toujours d'une case
+    const int touche = event->key();
+    if (touche == Qt::Key_Up || touche == Qt::Key_Down || touche == Qt::Key_Left || touche == Qt::Key_Right)
+    {
+        if (event->isAutoRepeat() && m_chronoPas.isValid() && m_chronoPas.elapsed() < 110)
+            return;
+        m_chronoPas.restart();
+    }
+
     switch (event->key())
     {
         case Qt::Key_Up :    m_moteur.deplacerJoueur(HAUT);   break;
@@ -191,10 +203,22 @@ void MainWindow::jouerSons()
 }
 
 /** -----------------------------------------------------------
-    * \Brief Affiche l'image suivante (appelé environ 30 fois par seconde).
+    * \Brief Affiche l'image suivante (appelé environ 60 fois par seconde).
 */
 void MainWindow::animer()
 {
+    // ordinateur trop lent pour 60 images/s : on passe à 30 images/s (même vitesse de jeu)
+    if (m_chronoImage.isValid() && m_timerAnimation.interval() < 30)
+    {
+        m_dureeImage = m_dureeImage * 0.95 + m_chronoImage.elapsed() * 0.05;
+        if (m_dureeImage > 24.0)
+        {
+            m_rendu.setDoublePas(true);
+            m_timerAnimation.start(33);
+        }
+    }
+    m_chronoImage.restart();
+
     m_ui->labelJeu->setPixmap(QPixmap::fromImage(m_rendu.rendre(m_moteur.niveau(), m_moteur.etat(), m_moteur.numeroNiveau())));
     m_labelTableau->setPixmap(QPixmap::fromImage(m_rendu.rendreTableau(m_moteur.niveau(), m_moteur.numeroNiveau())));
 }

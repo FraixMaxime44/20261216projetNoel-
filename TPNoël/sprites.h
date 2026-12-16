@@ -8,6 +8,7 @@
  *  S/s peau / peau ombrée   G/g vert / vert foncé
  *  Y  or (brille)         B/b bois clair / foncé
  *  E  oeil rouge (brille)   L  lumière jaune (brille)
+ *  I  glace bleue (brille)
  *  C/c couleur du cadeau / ombre (brille un peu)
  */
 
@@ -53,6 +54,25 @@ namespace Sprites
         "...KKKKKKKKKK...",
         "...gGGg..gGGg...",
         "..KKKK....KKKK.." };
+
+    /** \brief Un yéti (yeux de glace lumineux) : ennemi du mode infini. */
+    static const char * const YETI[16] = {
+        "....KKKKKKKK....",
+        "...KWWWWWWWWK...",
+        "..KWWWWWWWWWWK..",
+        "..KWIIWWWWIIWK..",
+        "..KWIIWWWWIIWK..",
+        ".KWWWWWKKWWWWWK.",
+        "KWWWWKWWWWKWWWWK",
+        "KWwWWKKKKKKWWwWK",
+        "KWwWWWWWWWWWWwWK",
+        "KWwKWWWWWWWWKwWK",
+        ".KKKWWWWWWWWKKK.",
+        "...KWWWwwWWWK...",
+        "...KWWwKKwWWK...",
+        "...KWWK..KWWK...",
+        "..KWWWK..KWWWK..",
+        "..KKKKK..KKKKK.." };
 
     /** \brief Un cadeau (C et c sont remplacés par sa couleur). */
     static const char * const CADEAU[16] = {

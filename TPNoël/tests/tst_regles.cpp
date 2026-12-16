@@ -337,6 +337,78 @@ private slots:
         QCOMPARE( m.periodeLutins(), 300 );
         QCOMPARE( m.etat(), EN_COURS );           // changer la difficulté relance une partie
     }
+
+    /** Mode infini : 200 terrains au hasard, tous jouables ; le niveau 1 reste celui du sujet. */
+    void niveauxAleatoires()
+    {
+        Niveau niveau;
+        for ( int essai = 0; essai < 200; ++essai )
+        {
+            niveau.genererAleatoire( 2 + essai % 8 );
+            QCOMPARE( niveau.cadeaux().size(), int( NB_CADEAUX ) );
+            QVERIFY( niveau.nbLutins() >= 2 );
+            QVERIFY( niveau.yetis().size() >= 1 );
+            QCOMPARE( niveau.joueur().position(), niveau.traineau() );
+
+            // cadeaux et yétis sur des cases libres, jamais sur le traîneau
+            for ( const Cadeau & c : niveau.cadeaux() )
+                QVERIFY( niveau.estAccessible( c.position() ) && c.position() != niveau.traineau() );
+            for ( const Yeti & y : niveau.yetis() )
+                QVERIFY( niveau.estAccessible( y.position() ) && y.position() != niveau.traineau() );
+
+            // aucune patrouille ne passe sur un sapin ni sur le traîneau
+            for ( const Lutin & l : niveau.lutins() )
+                for ( int k = l.borneMin(); k <= l.borneMax(); ++k )
+                {
+                    const QPoint p = l.estHorizontal() ? QPoint( k, l.position().y() ) : QPoint( l.position().x(), k );
+                    QVERIFY( niveau.typeCase( p ) == VIDE );
+                }
+
+            // les deux cases autour du traîneau restent libres
+            QVERIFY( niveau.estAccessible( QPoint( 1, NB_LIGNES - 1 ) ) );
+            QVERIFY( niveau.estAccessible( QPoint( 0, NB_LIGNES - 2 ) ) );
+        }
+
+        // retour au niveau 1 : exactement le terrain du cahier des charges
+        niveau.chargerNiveauInitial();
+        QCOMPARE( niveau.nbLutins(), 2 );
+        QCOMPARE( niveau.yetis().size(), 0 );
+        QCOMPARE( niveau.lutin( 0 ).position(), QPoint( 2, 3 ) );
+        QCOMPARE( niveau.lutin( 1 ).position(), QPoint( 9, 0 ) );
+        QCOMPARE( niveau.cadeau( 0 ).position(), QPoint( 2, 1 ) );
+    }
+
+    /** Le yéti se rapproche du Père Noël, n'entre jamais dans le traîneau, et un contact coûte une vie. */
+    void yetiPoursuit()
+    {
+        Niveau niveau;
+        niveau.setSapinsActifs( false );
+        niveau.genererAleatoire( 2 );
+        QCOMPARE( niveau.yetis().size(), 1 );
+
+        const QPoint depart = niveau.yetis()[0].position();
+        auto distance = [&]() {
+            const QPoint d = niveau.yetis()[0].position() - niveau.joueur().position();
+            return qAbs( d.x() ) + qAbs( d.y() );
+        };
+
+        // le Père Noël reste sur le traîneau : le yéti s'approche mais n'y entre jamais
+        // (on ne fait bouger que le yéti : un tour de lutin sur deux)
+        const int avant = distance();
+        int vies = niveau.joueur().vies();
+        for ( int tour = 0; tour < 80; ++tour )
+            niveau.deplacerLutins();
+        QVERIFY( distance() < avant );
+        QCOMPARE( distance(), 1 );
+        QCOMPARE( niveau.joueur().vies(), vies );
+
+        // le Père Noël marche sur le yéti : une vie en moins, retour au traîneau, le yéti rentre chez lui
+        const QPoint d = niveau.yetis()[0].position() - niveau.joueur().position();
+        niveau.deplacerJoueur( d.x() > 0 ? DROITE : HAUT );
+        QCOMPARE( niveau.joueur().vies(), vies - 1 );
+        QCOMPARE( niveau.joueur().position(), niveau.traineau() );
+        QCOMPARE( niveau.yetis()[0].position(), depart );
+    }
 };
 
 QTEST_MAIN(TestRegles)

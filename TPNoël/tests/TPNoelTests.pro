@@ -15,7 +15,8 @@ SOURCES += \
     ../niveau.cpp \
     ../joueur.cpp \
     ../cadeau.cpp \
-    ../lutin.cpp
+    ../lutin.cpp \
+    ../yeti.cpp
 
 HEADERS += \
     ../moteurdejeu.h

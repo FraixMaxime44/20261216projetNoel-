@@ -11,6 +11,7 @@
 #include <QFile>
 #include <QFont>
 #include <QFontDatabase>
+#include <QTimer>
 
 /** -----------------------------------------------------------
     * \Brief Méthode principale du programme.
@@ -43,6 +44,14 @@ int main(int argc, char *argv[])
     MainWindow w;
     w.show();
     w.demarrer();
+
+    // si Windows a ouvert la fenêtre réduite dans la barre des tâches, on la ré-affiche
+    QTimer::singleShot( 400, &w, [&w]() {
+        if ( w.isMinimized() )
+            w.showNormal();
+        w.raise();
+        w.activateWindow();
+    } );
 
     // exécution de l'application
     return a.exec();

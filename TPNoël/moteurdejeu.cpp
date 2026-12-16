@@ -25,7 +25,7 @@ MoteurDeJeu::MoteurDeJeu( QObject * parent )
 void MoteurDeJeu::nouvellePartie()
 {
     m_numeroNiveau = 1;
-    m_niveau.reset();
+    m_niveau.chargerNiveauInitial();     // le niveau 1 est toujours celui du cahier des charges
     m_etat = EN_COURS;
     lancerTimers();
     emit etatModifie();
@@ -33,7 +33,7 @@ void MoteurDeJeu::nouvellePartie()
 
 /** -----------------------------------------------------------
     * \Brief Mode infini (ajout personnel) : après une victoire, lance un niveau
-    *        de plus, avec des lutins 12 % plus rapides. Sans effet si la partie
+    *        de plus, tiré au hasard, avec des lutins 12 % plus rapides et un yéti. Sans effet si la partie
     *        n'est pas gagnée : le niveau 1 reste exactement le jeu demandé.
 */
 void MoteurDeJeu::niveauSuivant()
@@ -41,7 +41,7 @@ void MoteurDeJeu::niveauSuivant()
     if ( m_etat != GAGNEE )
         return;
     m_numeroNiveau++;
-    m_niveau.reset();
+    m_niveau.genererAleatoire( m_numeroNiveau );     // terrain, patrouilles et yéti tirés au hasard
     m_etat = EN_COURS;
     lancerTimers();
     emit etatModifie();
