@@ -48,6 +48,7 @@ private slots:
     void on_pushButtonRecommencer_clicked();
     void on_comboBoxDifficulte_currentIndexChanged(int index);
     void on_checkBoxSapins_toggled(bool actif);
+    void on_checkBoxYeti_toggled(bool actif);
 
 private:
     /** \brief Un pointeur sur un Ui::MainWindow correspondant à l'ensemble de la fenêtre. */

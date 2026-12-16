@@ -32,6 +32,7 @@ public:
     void deplacerJoueur( Direction direction );
     void setDifficulte( Difficulte difficulte );
     void setSapinsActifs( bool actifs );
+    void setYetiNiveau1( bool actif );
 
     EtatPartie etat() const;
     Difficulte difficulte() const;

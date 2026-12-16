@@ -31,7 +31,9 @@ pause et recommencer.
 - Mode infini (touche N après une victoire) : chaque nouveau niveau est tiré au hasard
   (sapins, cadeaux, parcours des lutins), les lutins sont 12 % plus rapides et plus nombreux,
   et un nouvel ennemi apparaît : le **yéti**, qui poursuit le Père Noël (les sapins le bloquent,
-  il ne peut pas entrer dans le traîneau). Le niveau 1 reste toujours le jeu du sujet.
+  il ne peut pas entrer dans le traîneau).
+- Case **YETI** (cochée au lancement) : un yéti est présent dès le niveau 1. En décochant YETI et
+  SAPINS, le niveau 1 est exactement le jeu du sujet.
 - Flèche maintenue : un pas toutes les 110 ms au maximum.
 - Rendu maison à 60 images/s : pixel art 16 × 16, nuit éclairée pixel par pixel (neige en relief),
   ombres portées, lanterne du Père Noël, faisceaux rouges des lutins (décor seulement), aurore
@@ -42,7 +44,7 @@ pause et recommencer.
 ## Contenu
 
 - `TPNoël/` : le projet Qt (`tests/` : tests QtTest des règles).
-- `docs/` : diaporama, diagramme de classes (`.puml` + image ; la classe `Yeti`, ajoutée ensuite
+- `docs/` : diaporama, fiche de révision de la classe `Rendu` (`fiche_Rendu.md`), diagramme de classes (`.puml` + image ; la classe `Yeti`, ajoutée ensuite
   pour le mode infini, n'y figure pas), captures, croquis initial,
   résultats des essais (`tests.md`), notes sur l'aide de l'IA (`aide_IA.md`).
 - Police « Press Start 2P » (licence OFL, voir `TPNoël/fonts/OFL.txt`).

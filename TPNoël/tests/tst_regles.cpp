@@ -409,6 +409,19 @@ private slots:
         QCOMPARE( niveau.joueur().position(), niveau.traineau() );
         QCOMPARE( niveau.yetis()[0].position(), depart );
     }
+    /** Option "YETI" : absent par défaut au niveau 1, présent si on l'active. */
+    void yetiNiveau1()
+    {
+        Niveau niveau;
+        QCOMPARE( niveau.yetis().size(), 0 );
+        niveau.setYetiNiveau1( true );
+        QCOMPARE( niveau.yetis().size(), 1 );
+        QCOMPARE( niveau.yetis().first().position(), QPoint( NB_COLONNES - 1, 0 ) );
+        QCOMPARE( niveau.lutins().size(), 2 );
+        QCOMPARE( niveau.cadeaux().size(), NB_CADEAUX );
+        niveau.setYetiNiveau1( false );
+        QCOMPARE( niveau.yetis().size(), 0 );
+    }
 };
 
 QTEST_MAIN(TestRegles)

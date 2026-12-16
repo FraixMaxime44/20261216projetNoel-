@@ -19,6 +19,7 @@ Niveau::Niveau()
       m_tourYeti( 0 ),
       m_nbDeposes( 0 ),
       m_sapinsActifs( true ),
+      m_yetiNiveau1( false ),
       m_generateur( static_cast<unsigned int>( QDateTime::currentMSecsSinceEpoch() ) )
 {
     chargerNiveauInitial();
@@ -353,6 +354,25 @@ bool Niveau::sapinsActifs() const
 }
 
 /** -----------------------------------------------------------
+    * \Brief Ajoute ou retire le yéti du niveau 1, puis recommence le niveau.
+    *        (Les niveaux aléatoires ont toujours leur yéti.)
+    * \param actif Vrai pour qu'un yéti soit présent dès le niveau 1.
+*/
+void Niveau::setYetiNiveau1( bool actif )
+{
+    m_yetiNiveau1 = actif;
+    chargerNiveauInitial();
+}
+
+/** -----------------------------------------------------------
+    * \Brief Indique si un yéti est présent dès le niveau 1.
+*/
+bool Niveau::yetiNiveau1() const
+{
+    return m_yetiNiveau1;
+}
+
+/** -----------------------------------------------------------
     * \Brief Couleur du cadeau numéro i.
 */
 static QColor couleurCadeau( int i )
@@ -366,7 +386,7 @@ static QColor couleurCadeau( int i )
 
 /** -----------------------------------------------------------
     * \Brief Installe le niveau 1, toujours le même : c'est le jeu du cahier des
-    *        charges (9 cadeaux, 2 lutins, pas de yéti).
+    *        charges (9 cadeaux, 2 lutins). Si l'option est activée, un yéti s'y ajoute.
 */
 void Niveau::chargerNiveauInitial()
 {
@@ -392,6 +412,9 @@ void Niveau::chargerNiveauInitial()
     m_lutins.append( Lutin( QPoint( 9, 0 ), false, 0, 8 ) );    // vertical
 
     m_yetis.clear();
+    // ajout personnel : un yéti part du coin opposé au traîneau (option "YETI")
+    if ( m_yetiNiveau1 )
+        m_yetis.append( Yeti( QPoint( NB_COLONNES - 1, 0 ) ) );
     m_version++;
     reset();
 }

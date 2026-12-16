@@ -6,7 +6,7 @@ classe `Son` (musique et bruitages synthétisés), tests QtTest, diagramme de cl
 
 ## Vérifications et corrections faites
 
-1. **Relecture du sujet règle par règle** et écriture de 18 tests automatiques : tous passent.
+1. **Relecture du sujet règle par règle** et écriture de 19 tests automatiques : tous passent.
 2. **Premier rendu raté** : image granuleuse et délavée (tramage partout, lumières trop fortes).
    Corrigé : tramage seulement sur les halos, clair de lune ajouté ensuite, lumières réduites.
 3. **Police pixel floue** sous Windows (ClearType) : corrigé en forçant le moteur FreeType et en
@@ -24,5 +24,7 @@ classe `Son` (musique et bruitages synthétisés), tests QtTest, diagramme de cl
 
 ## Limites
 
-Le rendu et le son sont plus complexes que le niveau attendu en 1re année : pour l'oral nous
-présentons surtout les classes du modèle (`Niveau`, `MoteurDeJeu`, `Lutin`), que nous savons expliquer.
+Le rendu et le son sont plus complexes que le niveau attendu en 1re année. Pour l'oral nous
+présentons la classe `Rendu` : son rôle, ses attributs, son constructeur et les 4 étapes de
+`rendre()` (voir `fiche_Rendu.md`). Le détail des calculs de lumière et le son, écrits avec l'IA,
+dépassent ce que nous saurions réécrire seuls.

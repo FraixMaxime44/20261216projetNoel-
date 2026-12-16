@@ -1261,6 +1261,10 @@ QImage Rendu::eclairage( const QVector<Lumiere> & lumieres, const QImage & masqu
                     const int ib = ( y * L + x ) * 2;
                     const qreal versLampe = distance < 1.0 ? 0.0 : ( bord[ib] * dx + bord[ib + 1] * dy ) / distance;
                     force = qMin( force, 0.5 ) * ( 0.65 + 1.6 * qMax( 0.0, versLampe ) );
+                    // le Père Noël tient sa lanterne tout contre lui : on adoucit
+                    // cette lumière sur lui, sinon il paraît trop clair
+                    if ( lum.proprietaire == -1 && distance < 18.0 )
+                        force *= 0.30 + 0.70 * distance / 18.0;
                     cumul[i]     += float( ( rouge + 255 ) * 0.5 * force );
                     cumul[i + 1] += float( ( vert + 255 ) * 0.5 * force );
                     cumul[i + 2] += float( ( bleu + 255 ) * 0.5 * force );

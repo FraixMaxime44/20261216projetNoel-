@@ -121,6 +121,16 @@
        </widget>
       </item>
       <item>
+       <widget class="QCheckBox" name="checkBoxYeti">
+        <property name="text">
+         <string>YETI</string>
+        </property>
+        <property name="checked">
+         <bool>true</bool>
+        </property>
+       </widget>
+      </item>
+      <item>
        <widget class="QPushButton" name="pushButtonPause">
         <property name="text">
          <string>PAUSE</string>

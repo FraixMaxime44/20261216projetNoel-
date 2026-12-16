@@ -65,6 +65,10 @@ public:
     void setSapinsActifs( bool actifs );
     bool sapinsActifs() const;
 
+    // Fonctionnalité personnelle : un yéti dès le niveau 1 (désactivable)
+    void setYetiNiveau1( bool actif );
+    bool yetiNiveau1() const;
+
     void verifierInteractions();
 
 
@@ -109,6 +113,9 @@ private:
 
     /** \brief Vrai si les sapins (obstacles) sont placés sur le terrain. */
     bool m_sapinsActifs;
+
+    /** \brief Vrai si un yéti est présent dès le niveau 1 (ajout personnel). */
+    bool m_yetiNiveau1;
 
     /** \brief Générateur aléatoire pour la direction des cadeaux. */
     std::mt19937 m_generateur;

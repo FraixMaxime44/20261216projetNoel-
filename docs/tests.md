@@ -3,7 +3,7 @@
 ## Tests automatiques (QtTest)
 
 Projet `TPNoël/tests/TPNoelTests.pro` : les règles sont testées directement sur le modèle
-(`Niveau`, `MoteurDeJeu`), sans fenêtre. Dernier passage : **18 réussis, 0 échec**.
+(`Niveau`, `MoteurDeJeu`), sans fenêtre. Dernier passage : **19 réussis, 0 échec**.
 
 | Essai demandé par le sujet | Test | Résultat |
 |---|---|---|
@@ -19,6 +19,7 @@ Projet `TPNoël/tests/TPNoelTests.pro` : les règles sont testées directement s
 | Ajouts personnels | `sapinsBloquants`, `sapinsDesactivables`, `difficulte` | OK |
 | Mode infini : 200 terrains aléatoires tous jouables, niveau 1 inchangé | `niveauxAleatoires` | OK |
 | Yéti : poursuite, traîneau interdit, contact = -1 vie | `yetiPoursuit` | OK |
+| Option YETI : absent par défaut au niveau 1, présent si on l'active | `yetiNiveau1` | OK |
 
 (Les 2 tests restants sont `initTestCase` et `cleanupTestCase`.)
 

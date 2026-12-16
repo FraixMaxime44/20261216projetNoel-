@@ -31,6 +31,7 @@ MainWindow::MainWindow(QWidget *parent)
     m_ui->pushButtonRecommencer->setFocusPolicy(Qt::NoFocus);
     m_ui->comboBoxDifficulte->setFocusPolicy(Qt::NoFocus);
     m_ui->checkBoxSapins->setFocusPolicy(Qt::NoFocus);
+    m_ui->checkBoxYeti->setFocusPolicy(Qt::NoFocus);
 
     // la difficulté normale respecte le cahier des charges (lutins : 0,5 s)
     m_ui->comboBoxDifficulte->blockSignals(true);
@@ -80,7 +81,8 @@ void MainWindow::demarrer()
 {
     setFocus();
     m_son.demarrer();
-    m_moteur.nouvellePartie();
+    // lance la première partie, avec ou sans yéti selon la case cochée
+    m_moteur.setYetiNiveau1(m_ui->checkBoxYeti->isChecked());
     m_timerAnimation.setTimerType(Qt::PreciseTimer);
     m_timerAnimation.start(16);     // environ 60 images par seconde
 }
@@ -258,5 +260,15 @@ void MainWindow::on_comboBoxDifficulte_currentIndexChanged(int index)
 void MainWindow::on_checkBoxSapins_toggled(bool actif)
 {
     m_moteur.setSapinsActifs(actif);
+    setFocus();
+}
+
+/** -----------------------------------------------------------
+    * \Brief Ajoute ou retire le yéti du niveau 1 : la partie recommence.
+    * \param actif Vrai pour jouer avec un yéti dès le niveau 1.
+*/
+void MainWindow::on_checkBoxYeti_toggled(bool actif)
+{
+    m_moteur.setYetiNiveau1(actif);
     setFocus();
 }

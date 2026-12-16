@@ -110,6 +110,16 @@ void MoteurDeJeu::setSapinsActifs( bool actifs )
 }
 
 /** -----------------------------------------------------------
+    * \Brief Ajoute ou retire le yéti du niveau 1 et recommence la partie.
+    * \param actif Vrai pour jouer avec un yéti dès le niveau 1.
+*/
+void MoteurDeJeu::setYetiNiveau1( bool actif )
+{
+    m_niveau.setYetiNiveau1( actif );
+    nouvellePartie();
+}
+
+/** -----------------------------------------------------------
     * \Brief Retourne l'état de la partie.
 */
 EtatPartie MoteurDeJeu::etat() const
